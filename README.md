@@ -150,8 +150,9 @@ that state one below 0 run.
   the reason and the length of the subpart are the library's own scan of Table 3-7.
 - **A string that is no UTF-8 is read as its octets are.** The owner decided on 2026-12-15 what
   `utf8-octets` and the UTF-16 formats answer for such a string: the octets of its UTF-8 are its
-  length, `len(s)`, and its UTF-16 units are one for each maximal subpart and each character that
-  is UTF-8. `UTF16LenInString("\xff")` is 1.
+  length, `len(s)`, and its UTF-16 units are those of the text a decoder that writes one U+FFFD for
+  each maximal subpart makes. `UTF16LenInString("\xff")` is 1, and
+  `UTF16LenInString("\xff\U0001F600")` is 3, since a character from U+10000 is two units.
 - **The quotation is not `strconv.Quote` or `unicode.IsPrint`.** They escape every unassigned code
   point, and Go's `unicode` tables move with each Go: `strconv.Quote` escapes 959,060 code points
   that the frozen set writes as themselves on Go 1.26, which holds Unicode 15.0, and 948,445 on Go
