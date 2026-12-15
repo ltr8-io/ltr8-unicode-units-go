@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# Fetches the hub's conformance suite into the gitignored .references/ directory: the
+# conformance/cases/ directory of ltr8-unicode-units, the repository the ports of this library
+# share. hub_test.go asks this library every case but those of a capability it declares lacking,
+# and scripts/generate-escapes.py reads the hub's table of the escape set from the README there.
+#
+# It is pinned to a commit by its full SHA, never a branch or a tag: the cases this library is held
+# to change with a deliberate commit here and with nothing else.
+#
+# Idempotent: re-running fetches only what changed. Pass --force to fetch from scratch.
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REF_DIR="$REPO_ROOT/.references"
+
+HUB_REPO="https://github.com/ltr8-io/ltr8-unicode-units"
+HUB_PIN="6d6c18096e3c05f16afe2b6e6abf5cbf45077342"
+
+if [ "${1:-}" = "--force" ]; then
+  echo "==> --force: removing $REF_DIR"
+  rm -rf "$REF_DIR"
+fi
+
+# fetch_pinned <dir> <url> <commit> <path>...
+# Shallow-fetches exactly one commit into a checkout at <dir> that holds the paths given alone:
+# what else the repository holds is its own instructions and tools, and a copy of them inside this
+# tree would be read as this repository's.
+fetch_pinned() {
+  local dir="$1" url="$2" ref="$3"
+  shift 3
+  local path="$REF_DIR/$dir"
+  mkdir -p "$(dirname "$path")"
+
+  if [ ! -d "$path/.git" ]; then
+    echo "==> cloning $dir"
+    rm -rf "$path"
+    git init --quiet "$path"
+    git -C "$path" remote add origin "$url"
+    git -C "$path" sparse-checkout set --no-cone "$@"
+  fi
+
+  local head
+  head="$(git -C "$path" rev-parse --verify --quiet HEAD || true)"
+  if [ -n "$head" ] && [ "$head" = "$(git -C "$path" rev-parse --verify --quiet "$ref^{commit}" || true)" ]; then
+    echo "==> $dir already at $ref"
+    return
+  fi
+
+  echo "==> fetching $dir @ $ref"
+  git -C "$path" fetch --depth 1 --quiet origin "$ref"
+  git -C "$path" checkout --quiet --detach FETCH_HEAD
+  echo "    $dir -> $(git -C "$path" rev-parse --short HEAD)"
+}
+
+fetch_pinned hubs/ltr8-unicode-units "$HUB_REPO" "$HUB_PIN" /conformance/cases/
+
+echo
+echo "References ready in .references/"
