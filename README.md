@@ -187,7 +187,7 @@ asserts the allocations, which are exact.
 |---|---|---|---|
 | `CodePoints`, `UTF16Len` | 4 ns an octet | a run of faults of one octet, `FF` | nothing |
 | `LongerThanCodePoints`, `ShorterThanCodePoints` | 2 ns an octet | a run of four-octet characters | nothing |
-| `Check`, refused or not | 2 ns an octet | a run of four-octet characters; a refusal stops at the fault | the error, 24 bytes, when it refuses |
+| `Check`, refused or not | 2 ns an octet | a run of four-octet characters; a refusal stops at the fault | the error, 24 bytes (16 where an int has 32 bits), when it refuses |
 | `UTF16Index`, `ByteIndex` | 2 ns an octet | a run of four-octet characters | nothing |
 | `CodePointIndex`, `CodePointIndexOfUTF16` | 4 ns an octet | a run of faults of one octet | nothing |
 | `Escape` | 25 ns an octet | a run of faults of two octets, each written as U+FFFD | one `string` |

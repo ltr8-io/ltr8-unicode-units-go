@@ -7,6 +7,7 @@ package units_test
 
 import (
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -61,12 +62,16 @@ func TestWhatTheLibraryReadsAllocatesNothing(t *testing.T) {
 	}
 }
 
+// errorBytes is three ints, rounded up to the allocator's size class: 24 where an int has 64
+// bits and 16 where it has 32.
+var errorBytes = map[int]uint64{64: 24, 32: 16}[strconv.IntSize]
+
 // A refused decode allocates the error and nothing it does not use: one *SyntaxError of three
-// ints, 24 bytes, whether the fault is the first octet or the last of a long text, and it holds
+// ints, whether the fault is the first octet or the last of a long text, and it holds
 // nothing of the text.
 func TestARefusedDecodeAllocatesTheErrorAlone(t *testing.T) {
 	long := []byte(strings.Repeat("a", 1<<16) + "\x80")
-	// The call alone, on texts made before: exactly the error, 24 bytes.
+	// The call alone, on texts made before: exactly the error.
 	short, firstBad := []byte("ab\xe0\x80"), append([]byte("\xff"), long...)
 	for name, f := range map[string]func(){
 		"a short text":           func() { sinkErr = units.Check(short) },
@@ -74,8 +79,8 @@ func TestARefusedDecodeAllocatesTheErrorAlone(t *testing.T) {
 		"the fault is the first": func() { sinkErr = units.Check(firstBad) },
 		"a string":               func() { sinkErr = units.CheckString(string(long[:0]) + "\xe2\x82") },
 	} {
-		if allocs, bytes := measure(f); allocs != 1 || bytes != 24 {
-			t.Errorf("a refusal, %s, allocates %d times, %d bytes, want 1 and 24", name, allocs, bytes)
+		if allocs, bytes := measure(f); allocs != 1 || bytes != errorBytes {
+			t.Errorf("a refusal, %s, allocates %d times, %d bytes, want 1 and %d", name, allocs, bytes, errorBytes)
 		}
 	}
 }

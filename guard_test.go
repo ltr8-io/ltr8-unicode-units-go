@@ -202,6 +202,10 @@ func TestAReadReadsNoFurtherThanItsAnswerNeeds(t *testing.T) {
 				}
 			}
 			for _, n := range params {
+				// An index is an int, which a 32-bit platform cannot hold these in.
+				if strings.Contains(r.name, "Index") && int64(int(n)) != n {
+					continue
+				}
 				want := 0
 				switch r.name {
 				case "CodePointIndex":

@@ -157,8 +157,8 @@ Each is easy to break silently; the test that holds it is named.
   quoted by their subparts (`TestAQuotationShowsFortyCodePointsAndDotsWhereMoreFollow`,
   `TestOctetsThatAreNoUTF8AreQuotedAsTheirSubparts`).
 - **A count, a bound, an index and a verdict allocate nothing, refused or not; a refused `Check`
-  allocates its error of 24 bytes alone; a quotation, an escape and a name allocate once, at the
-  size they keep, and an escape holds at most six octets for each octet read**
+  allocates its error alone, 24 bytes (16 on 32 bits); a quotation, an escape and a name allocate
+  once, at the size they keep, and an escape holds at most six octets for each octet read**
   (`TestWhatTheLibraryReadsAllocatesNothing`, `TestARefusedDecodeAllocatesTheErrorAlone`,
   `TestWhatTheLibraryWritesAllocatesOnceAtItsSize`).
 - **A refusal says what it says and holds nothing of the text**: each message and each way of
