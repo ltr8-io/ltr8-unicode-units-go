@@ -1,7 +1,7 @@
 # ltr8-unicode-units-go — Unicode's units
 
 A Go library that counts and judges text in code points, UTF-8 octets and UTF-16 units, and quotes
-text that was refused, for a message. The module is `ltr8.io/unicode-units` and the package `units`.
+text for a caller's message. The module is `ltr8.io/unicode-units` and the package `units`.
 
 `scan.go` walks octets as maximal subparts by Table 3-7, and holds the counts, the bounds and the
 check; `count.go` is the exports of those; `index.go` converts indexes; `quote.go` quotes, escapes
@@ -38,8 +38,8 @@ Rules that are the project's:
   `Refs ltr8-io/ltr8-unicode-units#N` and never close. No pull request is taken from outside the
   project (`CONTRIBUTING.md`).
 - **There is no version in any file.** The version of a Go module is its tag, which is the
-  project's, the same in every port. No tag is made, and no version is set anywhere, until the
-  owner has agreed that every port is ready.
+  project's, the same in every port. The owner agreed 1.0.0 on 2026-12-15, and its tag `v1.0.0` is
+  made only on the owner's word.
 - **No runtime dependency.** Every other ltr8 library comes to depend on this one.
 
 ## Build
@@ -99,10 +99,13 @@ the head commit: `gh run list --commit "$(git rev-parse HEAD)"`.
 ## Releasing
 
 A release waits for the owner's word, and the tag is the release: in Go a tag is public and lasting
-the moment it is pushed, and the module proxy keeps what it is asked for. No tag is made until every
-port of the project is ready, and pushing it is the owner's own act. `docs/port-setup.md` of
-ltr8-io-standards, under Go, Release, lists what one needs: the change before the tag gives the
-changelog's section its version and day and takes from the README that nothing is released.
+the moment it is pushed, and the module proxy keeps what it is asked for. The tag `v1.0.0` goes on
+the merge commit of the change that gave the changelog its version and day and took from the README
+that nothing is released (`release/1.0.0`), once CI is green for that commit, matched by SHA. It is
+made on the owner's word, and pushing it is the owner's own act. A tag is never moved or used
+again. After it, the proxy is asked once, `GOPROXY=proxy.golang.org go list -m
+ltr8.io/unicode-units@v1.0.0`. `GOPRIVATE` stays in CI and here until the setup notes take it out.
+`docs/port-setup.md` of ltr8-io-standards, under Go, Release, lists the rest.
 
 ## Conventions
 

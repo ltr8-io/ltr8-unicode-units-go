@@ -1,7 +1,7 @@
 # ltr8-unicode-units-go
 
 Text counted and judged in Unicode's units, for Go: code points, UTF-8 octets and UTF-16 units. It
-also quotes text that was refused, for a message, with one frozen set of escapes.
+also quotes text, for a caller's message, with one frozen set of escapes.
 
 It is the Go port of the ltr8-unicode-units project, one library in several languages, whose hub is
 [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). This port's page is
@@ -9,7 +9,7 @@ https://ltr8.io/unicode-units/go/.
 
 The library holds no Unicode data that changes between versions, so it answers alike on every Go
 and moves to no new version of Unicode. It depends on nothing outside Go's standard library, and
-holds no `unsafe`. Nothing is released yet.
+holds no `unsafe`.
 
 ## Requirements
 
@@ -20,13 +20,8 @@ names it:
 import units "ltr8.io/unicode-units"
 ```
 
-Nothing is released, so there is no `go get` line yet. A program that tries the library before its
-first tag names the directory, with `GOPRIVATE=github.com/ltr8-io/*,ltr8.io/*` in the environment
-so that Go asks neither the module proxy nor the checksum database for it:
-
 ```
-require ltr8.io/unicode-units v0.0.0
-replace ltr8.io/unicode-units => ../ltr8-unicode-units-go
+go get ltr8.io/unicode-units@v1.0.0
 ```
 
 ## A first look
@@ -52,8 +47,8 @@ fmt.Println(strconv.QuoteToASCII(units.QuoteBytes(octets)))
 // "\"h\u00e9\ufffd\""
 ```
 
-A text that is refused is quoted at most 40 code points long, each escaped or as itself, with three
-dots where more follow:
+A text that a caller quotes is quoted at most 40 code points long, each escaped or as itself, with
+three dots where more follow:
 
 ```go
 fmt.Println(units.Quote("say \"hi\"\n"))
