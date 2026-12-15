@@ -96,7 +96,7 @@ expression. The suite holds that expression as it holds the library's.
 | More, or fewer, octets of UTF-8 | Go: `int64(len(s)) > max`, `int64(len(s)) < min` |
 | Whether octets are UTF-8 | Go: `utf8.Valid(b)`, `utf8.ValidString(s)` |
 | Octets that are no UTF-8, refused | `Check(b []byte) error`, `CheckString(s string) error`, which return a `*SyntaxError` |
-| The refusal, its reason, its index, its maximal subpart | `SyntaxError{Reason, Index, Length}`; `Reason` is `InvalidStart`, `InvalidContinuation` or `Truncated`, and has `String()` |
+| The refusal, its reason, its index, its maximal subpart | `SyntaxError{Reason, Index, Length}`; `Reason` is `InvalidStart`, `InvalidContinuation` or `Truncated`, and has `String()`. A minor version may add a reason; a caller that matches every reason keeps a default arm |
 | The text octets encode | Go: `string(b)`, after `Check` |
 | The quotation of a text or of octets | `Quote(s string) string`, `QuoteBytes(b []byte) string` |
 | The escapes of a text or of octets | `Escape(s string) string`, `EscapeBytes(b []byte) string` |
@@ -112,9 +112,14 @@ expression. The suite holds that expression as it holds the library's.
 A limit is an `int64`, so that every limit of the suite to 2^53 - 1 is asked on a platform where an
 `int` has 32 bits. A limit below zero is answered, as arithmetic answers it: every text is longer,
 none is shorter. An index inside a character answers the start of the character it falls in. A
-refusal holds a reason and two numbers and nothing of the octets, so its message and every way of
-printing it are safe to log. Nothing is wrapped: `Check` returns the `*SyntaxError` itself, and an
-index or a code point out of range returns `ErrOutOfRange` itself, which no caller can assign.
+refusal holds nothing of the input, and is safe to log. Its message states the reason, the index and
+a length, and holds no character and no octet of the text or octets refused, quoted or otherwise,
+and the refusal keeps no decoder's error, as its cause or otherwise, that names one. A caller that
+shows the input quotes it itself: `Quote` is the caller's tool, and no refusal uses it. An error
+that states an argument the caller gave, an index, a limit or a code point, is outside the rule:
+only the input text and octets are in it. Nothing is wrapped: `Check` returns the `*SyntaxError`
+itself, which holds three integers, and an index or a code point out of range returns
+`ErrOutOfRange` itself, which no caller can assign.
 
 ## Conformance
 

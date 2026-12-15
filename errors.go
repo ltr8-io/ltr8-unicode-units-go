@@ -4,7 +4,8 @@ import "strconv"
 
 // A Reason is why octets are no UTF-8: which check of Table 3-7 of the Unicode Standard, section
 // 3.9, the first sequence that is refused fails first. The names are the same in every port of
-// the library.
+// the library. A minor version may add a reason; a caller that matches every reason keeps a
+// default arm.
 type Reason int
 
 const (

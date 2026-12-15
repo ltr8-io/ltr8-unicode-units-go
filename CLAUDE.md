@@ -27,8 +27,13 @@ Rules that are the project's:
 - **Where Go answers exactly, the port exports nothing**: `len(s)`, `utf8.Valid` and `string(b)` are
   the surface's rows. The four steps over UTF-16 indexes and the first lone surrogate have none, and
   the port declares `utf16_steps`, `first_lone_surrogate` and `lone_surrogates`.
-- **A refusal is typed and holds nothing of the text**: a reason, an index and the length of a
-  maximal subpart. A quotation, when asked for, is the library's own.
+- **A refusal holds nothing of the input, and is safe to log.** Its message states the reason, the
+  index and a length, and holds no character and no octet of the text or octets refused, quoted or
+  otherwise, and the refusal keeps no decoder's error, as its cause or otherwise, that names one.
+  A caller that shows the input quotes it itself: `Quote` is the caller's tool, and no refusal uses
+  it. An error that states an argument the caller gave, an index, a limit or a code point, is
+  outside the rule: only the input text and octets are in it. A refusal is typed: a reason, an
+  index and the length of a maximal subpart.
 - **A change starts from an issue at the hub**, which a commit and a pull request name as
   `Refs ltr8-io/ltr8-unicode-units#N` and never close. No pull request is taken from outside the
   project (`CONTRIBUTING.md`).
@@ -170,7 +175,12 @@ Each is easy to break silently; the test that holds it is named.
   `TestWhatTheLibraryWritesAllocatesOnceAtItsSize`).
 - **A refusal says what it says and holds nothing of the text**: each message and each way of
   printing it is compared whole (`TestEachRefusalSaysWhatAndWhere`, `TestOutOfRangeSaysSo`,
-  `TestTheNamesOfTheReasons`), and what the library returns is the caller's
+  `TestTheNamesOfTheReasons`). By every path that refuses, over texts and octets whose characters
+  and octets are distinctive, no message holds any of them and no refusal has a cause
+  (`TestNoRefusalHoldsAnyOfTheInput`, with its control `TestTheCheckForTheInputSeesIt`), a
+  `*SyntaxError` holds three integers and no method but `Error`
+  (`TestASyntaxErrorHoldsThreeIntegersAndNothingElse`), and a function added that returns an error
+  is found (`TestEveryFunctionThatRefusesIsAsked`). What the library returns is the caller's
   (`TestWhatTheLibraryReturnsIsNotTheCallers`). `ErrOutOfRange` is a constant, so no caller can
   assign it and make `errors.Is` false for the rest of the program
   (`TestErrOutOfRangeIsAConstantEveryRefusalAnswers`).
