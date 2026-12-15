@@ -1,5 +1,5 @@
 // Package units counts and judges text in Unicode's units, which are code points, UTF-8 octets and
-// UTF-16 units, and quotes a refused text for a message.
+// UTF-16 units, and quotes a text for a caller's message.
 //
 // It is the Go port of ltr8-unicode-units, whose hub is https://github.com/ltr8-io/ltr8-unicode-units.
 // It holds no Unicode data that changes between versions, depends on nothing outside Go's

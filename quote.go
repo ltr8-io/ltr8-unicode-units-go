@@ -119,7 +119,7 @@ func Escape(s string) string { return write(s, -1, false) }
 // EscapeBytes is Escape of the text that the UTF-8 octets b decode to.
 func EscapeBytes(b []byte) string { return write(b, -1, false) }
 
-// Quote is the quotation that a message gives a refused text: a double quote, the escapes of the
+// Quote is the quotation of a text for a caller's message: a double quote, the escapes of the
 // first 40 code points of s, three dots where more follow, and a double quote. It reads no more of
 // s than those 40 code points, so that a message quotes a text of any length at a cost that does
 // not depend on it.
