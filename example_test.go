@@ -25,7 +25,8 @@ func Example() {
 		fmt.Println(refusal.Reason, refusal.Index, refusal.Length)
 	}
 
-	// A message that names what it refused quotes it, bounded and escaped.
+	// A caller whose own message shows what was refused quotes it itself, bounded and escaped. The
+	// refusal holds none of the octets.
 	fmt.Println(strconv.QuoteToASCII(units.QuoteBytes(octets)))
 	// Output:
 	// 3 4
