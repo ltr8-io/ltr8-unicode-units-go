@@ -86,8 +86,9 @@ func TestARefusedDecodeAllocatesTheErrorAlone(t *testing.T) {
 }
 
 // A quotation, an escape and a name allocate once, at the size they keep, which Go's allocator
-// rounds up by an eighth at most. An escape is at most six octets for each octet read, at U+0000,
-// and a quotation at most 365 octets, whatever the text.
+// rounds up to its next size class: a quotation of 33 octets takes 48, and one of 9 takes 16. An
+// escape is at most six octets for each octet read, at U+0000, and a quotation at most 365 octets,
+// whatever the text.
 func TestWhatTheLibraryWritesAllocatesOnceAtItsSize(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -108,6 +109,9 @@ func TestWhatTheLibraryWritesAllocatesOnceAtItsSize(t *testing.T) {
 		{"Escape of 65 octets", strings.Repeat("a", 65), 65, units.Escape},
 		{"Quote of 41 with four escapes", strings.Repeat("\x00", 4) + strings.Repeat("a", 37),
 			2 + 4*6 + 36 + 3, units.Quote},
+		// A small size takes the next class: 48 for 33 octets, 16 for 9.
+		{"Quote of 33 octets", strings.Repeat("a", 31), 33, units.Quote},
+		{"Quote of 9 octets", strings.Repeat("a", 7), 9, units.Quote},
 		{"Quote of nothing", "", 2, units.Quote},
 	} {
 		var got string
@@ -121,9 +125,9 @@ func TestWhatTheLibraryWritesAllocatesOnceAtItsSize(t *testing.T) {
 			}
 			continue
 		}
-		if allocs != 1 || bytes < uint64(tc.out) || bytes > uint64(tc.out+tc.out/8+8) {
+		if allocs != 1 || bytes < uint64(tc.out) || bytes > uint64(tc.out+tc.out/4+8) {
 			t.Errorf("%s: %d allocations of %d bytes, want 1 of %d to %d", tc.name, allocs, bytes, tc.out,
-				tc.out+tc.out/8+8)
+				tc.out+tc.out/4+8)
 		}
 	}
 	if allocs, bytes := measure(func() { sinkString, _ = units.CodePointName(0x1F600) }); allocs != 1 || bytes != 8 {

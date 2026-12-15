@@ -53,13 +53,32 @@ BREAKS = [
     ("the name of TRUNCATED is cut", "errors.go", 'return "TRUNCATED"', 'return "TRUNCATE"'),
     ("a reason is spelt with a space", "errors.go", 'return "INVALID_START"', 'return "INVALID START"'),
     ("the message says another thing", "errors.go", "units: octets are not UTF-8: ", "units: not UTF-8: "),
-    ("the library returns the exported ErrOutOfRange", "index.go",
-     "func UTF16Index(s string, cp int) (int, error) {\n\tif cp < 0 {\n\t\treturn 0, outOfRange",
-     "func UTF16Index(s string, cp int) (int, error) {\n\tif cp < 0 {\n\t\treturn 0, ErrOutOfRange"),
+    ("a refusal answers another value than ErrOutOfRange", "index.go",
+     "func UTF16Index(s string, cp int) (int, error) {\n\tif cp < 0 {\n\t\treturn 0, ErrOutOfRange",
+     "func UTF16Index(s string, cp int) (int, error) {\n\tif cp < 0 {\n\t\treturn 0, rangeError(\"units: OUT_OF_RANGE \")"),
+    ("ErrOutOfRange has another message", "errors.go", 'const ErrOutOfRange = rangeError("units: OUT_OF_RANGE")',
+     'const ErrOutOfRange = rangeError("units: out of range")'),
     # Decoding a code point, for the escape and the quotation.
     ("a code point of three octets is read with 6 bits", "scan.go", "rune(s[i]&0x0F)<<12",
      "rune(s[i]&0x3F)<<12"),
     ("a subpart is written as a question mark", "scan.go", "return replacement, n", "return '?', n"),
+    # An octet that begins no sequence is read alone, and the host's path agrees with the scan.
+    ("a bad start reads the octet after it", "scan.go", "return 1, InvalidStart\n\tcase lead < 0xE0:",
+     "if i+1 < len(s) {\n\t\t\tplantSink = s[i+1]\n\t\t}\n\t\treturn 1, InvalidStart\n\tcase lead < 0xE0:",
+     ("scan.go", "type octets interface", "var plantSink byte\n\ntype octets interface")),
+    ("the tally counts a continuation by one bit", "scan.go", "x & ^(x << 1) & high", "x & high"),
+    ("the tally counts a lead of four by three bits", "scan.go", "x & (x << 1) & (x << 2) & (x << 3) & high",
+     "x & (x << 1) & (x << 2) & high"),
+    ("the tally's tail counts no continuation", "scan.go", "if c&0xC0 == 0x80 {", "if c&0xC0 == 0xC0 {"),
+    ("the tally's tail counts no lead of four", "scan.go", "if c >= 0xF0 {", "if c > 0xF4 {"),
+    ("the units of UTF-8 forget the leads of four", "scan.go", "return len(s) - continuations + fours",
+     "return len(s) - continuations + 0*fours"),
+    ("CodePoints counts a refused text as the host does", "count.go",
+     "\t\treturn wellFormedCount(b)\n\t}\n\treturn count(b)", "\t\treturn wellFormedCount(b)\n\t}\n\treturn utf8.RuneCount(b)"),
+    ("UTF16Len of a string counts a refused text as the host does", "count.go",
+     "\treturn utf16Length(s)\n}", "\treturn utf8.RuneCountInString(s)\n}"),
+    ("Check passes what the host does not", "count.go", "\tif utf8.Valid(b) {\n\t\treturn nil\n\t}",
+     "\tif utf8.Valid(b) || len(b) > 8 && b[8] == 0xFF {\n\t\treturn nil\n\t}"),
     # The UTF-16 counts.
     ("a sequence of four octets is one unit", "scan.go", "\t\treturn 2\n", "\t\treturn 1\n"),
     ("UTF16Len counts one for each code point", "scan.go", "n += units16(w, reason)",
@@ -84,8 +103,8 @@ BREAKS = [
     ("an octet index rounds up", "index.go", "if i < pos+w {", "if i <= pos+w {"),
     ("an octet index may pass the end", "index.go", "if i < 0 || i > len(s) {",
      "if i < 0 || i > len(s)+1 {"),
-    ("a code-point index of -1 is the first", "index.go", "if cp < 0 {\n\t\treturn 0, outOfRange\n\t}\n\tunits",
-     "if cp < -1 {\n\t\treturn 0, outOfRange\n\t}\n\tunits"),
+    ("a code-point index of -1 is the first", "index.go", "if cp < 0 {\n\t\treturn 0, ErrOutOfRange\n\t}\n\tunits",
+     "if cp < -1 {\n\t\treturn 0, ErrOutOfRange\n\t}\n\tunits"),
     ("the end of the octets is not an index", "index.go", "\tfor seen := 0; seen < cp; seen++ {\n\t\tif i >= len(s) {",
      "\tfor seen := 0; seen < cp; seen++ {\n\t\tif i+1 >= len(s) {"),
     # The escape set, and the digits of an escape.
@@ -93,9 +112,9 @@ BREAKS = [
     ("the format characters lose one", "escaped.go", "{0x2060, 0x206F}", "{0x2060, 0x206E}"),
     ("DEL is written as itself", "quote.go", " || r == 0x7F", ""),
     ("a double quote is written as itself", "quote.go", "r == '\"' || ", ""),
-    ("a beyond-BMP escape is sized one too long", "quote.go", "case r <= 0xFFFFF:\n\t\treturn 9",
-     "case r <= 0xFFFFF:\n\t\treturn 10"),
-    ("a beyond-BMP escape has a leading zero", "quote.go", "digits := 5", "digits := 6"),
+    ("a beyond-BMP escape is sized one too long", "quote.go", "\t}\n\treturn 9\n", "\t}\n\treturn 10\n"),
+    ("a beyond-BMP escape has a leading zero", "quote.go", "for shift := 16; shift >= 0",
+     "for shift := 20; shift >= 0"),
     ("an escape is written in lower-case digits", "quote.go", 'const upperHex = "0123456789ABCDEF"',
      'const upperHex = "0123456789abcdef"'),
     ("an escape has three digits", "quote.go", "for shift := 12; shift >= 0", "for shift := 8; shift >= 0"),
@@ -119,7 +138,7 @@ BREAKS = [
 ]
 
 
-def run(number: int, name: str, path: str, old: str, new: str) -> tuple[bool, list[str]]:
+def run(number: int, name: str, path: str, old: str, new: str, *more) -> tuple[bool, list[str]]:
     with tempfile.TemporaryDirectory(prefix="units-go-plant-") as tmp:
         copy = Path(tmp) / "tree"
         # No -p: the copy's files have the time of the copy.
@@ -134,6 +153,12 @@ def run(number: int, name: str, path: str, old: str, new: str) -> tuple[bool, li
         if text.count(old) != 1:
             raise SystemExit(f"break {number} ({name}): {old!r} appears {text.count(old)} times in {path}")
         target.write_text(text.replace(old, new))
+        # A break that needs a second edit, as a variable that its first one writes.
+        for other, before, after in more:
+            extra = (copy / other).read_text()
+            if extra.count(before) != 1:
+                raise SystemExit(f"break {number} ({name}): {before!r} appears {extra.count(before)} times")
+            (copy / other).write_text(extra.replace(before, after))
         done = subprocess.run(
             ["go", "test", "-count=1", "-timeout", "300s", "-skip", "Planted|Missing", "."],
             cwd=copy, capture_output=True, text=True,
@@ -150,10 +175,10 @@ def run(number: int, name: str, path: str, old: str, new: str) -> tuple[bool, li
 def main() -> None:
     wanted = {int(arg) for arg in sys.argv[1:]}
     missed = 0
-    for number, (name, path, old, new) in enumerate(BREAKS, 1):
+    for number, (name, path, old, new, *more) in enumerate(BREAKS, 1):
         if wanted and number not in wanted:
             continue
-        failed, caught = run(number, name, path, old, new)
+        failed, caught = run(number, name, path, old, new, *more)
         names = [c.removeprefix("Test") for c in caught]
         shown = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
         print(f"{number:3} {name}: {shown or 'NOT CAUGHT'}", flush=True)

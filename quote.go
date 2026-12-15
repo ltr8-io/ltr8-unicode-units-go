@@ -32,19 +32,17 @@ func escaped(r rune) bool {
 const upperHex = "0123456789ABCDEF"
 
 // escapeWidth is the bytes that the escape of r takes: \uXXXX for a code point up to U+FFFF, and
-// \u{ with the digits and } beyond.
+// \u{ with five digits and } beyond. No escaped code point is past U+FFFFF, which a test holds, so
+// there is no escape of six digits.
 func escapeWidth(r rune) int {
-	switch {
-	case r <= 0xFFFF:
+	if r <= 0xFFFF {
 		return 6
-	case r <= 0xFFFFF:
-		return 9
 	}
-	return 10
+	return 9
 }
 
-// writeEscape writes the escape of r: \u and four upper-case digits up to U+FFFF, and \u{, the
-// digits with no leading zero, and } beyond.
+// writeEscape writes the escape of r: \u and four upper-case digits up to U+FFFF, and \u{, five
+// digits and } beyond.
 func writeEscape(out *strings.Builder, r rune) {
 	if r <= 0xFFFF {
 		out.WriteString(`\u`)
@@ -54,11 +52,7 @@ func writeEscape(out *strings.Builder, r rune) {
 		return
 	}
 	out.WriteString(`\u{`)
-	digits := 5
-	if r > 0xFFFFF {
-		digits = 6
-	}
-	for shift := 4 * (digits - 1); shift >= 0; shift -= 4 {
+	for shift := 16; shift >= 0; shift -= 4 {
 		out.WriteByte(upperHex[r>>shift&0xF])
 	}
 	out.WriteByte('}')
@@ -140,7 +134,7 @@ func QuoteBytes(b []byte) string { return write(b, quoted, true) }
 // ErrOutOfRange.
 func CodePointName(codePoint rune) (string, error) {
 	if codePoint < 0 || codePoint > 0x10FFFF {
-		return "", outOfRange
+		return "", ErrOutOfRange
 	}
 	var digits [8]byte
 	n := len(digits)

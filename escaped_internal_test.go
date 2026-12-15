@@ -49,18 +49,27 @@ func TestTheSetIsWhatTheHostsTablesHold(t *testing.T) {
 	}
 }
 
-// An escape is four upper-case digits to U+FFFF and the digits with no leading zero beyond, and
-// each width is the bytes written.
+// An escape is four upper-case digits to U+FFFF and five digits in braces beyond, up to U+FFFFF,
+// and each width is the bytes written.
 func TestTheFormOfAnEscape(t *testing.T) {
 	for r, want := range map[rune]string{
 		0: `\u0000`, 0x1F: `\u001F`, 0x22: "\\u0022", 0xFEFF: `\uFEFF`, 0xFFFF: `\uFFFF`,
 		0x10000: `\u{10000}`, 0x110BD: `\u{110BD}`, 0xE0020: `\u{E0020}`, 0xE0FFF: `\u{E0FFF}`,
-		0x10FFFF: `\u{10FFFF}`,
+		0xFFFFF: `\u{FFFFF}`,
 	} {
 		var out strings.Builder
 		writeEscape(&out, r)
 		if got := out.String(); got != want || len(got) != escapeWidth(r) {
 			t.Errorf("%U: %q of width %d, want %q", r, got, escapeWidth(r), want)
 		}
+	}
+}
+
+// No escaped code point is past U+FFFFF, so an escape is of four digits or of five in braces, and
+// escapeWidth and writeEscape have no form for six. A set that reaches the last planes is a change
+// to those, and this is where it is seen.
+func TestNoEscapedCodePointIsPastUFFFFF(t *testing.T) {
+	if top := escapedRanges[len(escapedRanges)-1].high; top >= 0x100000 {
+		t.Errorf("the set reaches %#x, which an escape of five digits cannot write", top)
 	}
 }

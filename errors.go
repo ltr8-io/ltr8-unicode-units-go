@@ -53,14 +53,14 @@ func (e *SyntaxError) Error() string {
 		", a maximal subpart of length " + strconv.Itoa(e.Length)
 }
 
-// rangeError is what ErrOutOfRange is. The library returns its own value, so that a caller who
-// assigns another to ErrOutOfRange changes what the library answers for nobody.
-type rangeError struct{}
+// rangeError is the type of ErrOutOfRange, which is a constant: no caller can assign it, so that
+// errors.Is(err, units.ErrOutOfRange) is as true in every program as it is in this library.
+type rangeError string
 
-func (*rangeError) Error() string { return "units: OUT_OF_RANGE" }
-
-var outOfRange error = &rangeError{}
+// Error is the message, which is the reason alone.
+func (e rangeError) Error() string { return string(e) }
 
 // ErrOutOfRange is what an index below 0 or past the end of its text is refused with, and a value
-// that is no code point: the reason OUT_OF_RANGE, which has no position. It is found by errors.Is.
-var ErrOutOfRange = outOfRange
+// that is no code point: the reason OUT_OF_RANGE, which has no position. It is a constant, found by
+// errors.Is and by ==, and holds nothing of the text or the index.
+const ErrOutOfRange = rangeError("units: OUT_OF_RANGE")

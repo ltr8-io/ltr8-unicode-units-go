@@ -112,9 +112,13 @@ changelog's section its version and day and takes from the README that nothing i
   (`TestNoLiteralControlCharacters`).
 - Prose wraps at 100 columns, tables and URLs apart, in `CLAUDE.md`, `NOTICE` and the workflow too,
   and so does a comment in a source (`TestLinesAreWithin100Columns`). `gofmt` wraps no line.
-- **The library decides which octets are UTF-8**, by its own scan of Table 3-7. `utf8.Valid` and
-  `utf8.DecodeRune` are held to it over every sequence of one and two octets, of three led by 80 or
-  more, and the edges of four, and in every window of a text.
+- **The host answers what is UTF-8, and the library's own scan of Table 3-7 answers why.** `Check`,
+  `CodePoints` and `UTF16Len` ask `utf8.Valid` first and answer text that is UTF-8 from it, with a
+  tally of continuation octets for the counts; only text that is refused goes on to the scan, for
+  the reason, the index, the length of the subpart and the count of subparts. The scan is held to
+  the host over every sequence of one and two octets, of three led by 80 or more, and the edges of
+  four, and in every window of a text, and the two paths to each other
+  (`TestTheHostsPathAndTheScanAnswerAlike`).
 - **The escaped set is never taken from the host.** `escaped.go` is written by
   `scripts/generate-escapes.py` and is not edited.
 - A test sets no variable that the library reads, and the library has no hook for a test.
@@ -142,7 +146,9 @@ Each is easy to break silently; the test that holds it is named.
 - **A bound reads nothing where the length settles it, and otherwise no more than the code points
   before the one that decides**; an index, a refusal and a quotation read as far as their answer
   needs, and a count reads every octet (`TestAReadReadsNoFurtherThanItsAnswerNeeds`,
-  `TestACheckReadsNoFurtherThanItsFault`, `TestAQuotationReadsFortyCodePointsAndNoMore`,
+  `TestACheckReadsNoFurtherThanItsFault` (of the scan alone: the host reads ahead of a fault
+  within the text, so `Check` as a whole is not held to it),
+  `TestAQuotationReadsFortyCodePointsAndNoMore`,
   `TestAnIndexOfUTF16UnitsReadsAsFarAsTheCodePointThatHoldsIt`, `TestACountReadsEveryOctet`), by
   memory that faults and not by a clock, with the guard itself held
   (`TestTheGuardHoldsWhereATextIsReadPast`).
@@ -164,8 +170,11 @@ Each is easy to break silently; the test that holds it is named.
 - **A refusal says what it says and holds nothing of the text**: each message and each way of
   printing it is compared whole (`TestEachRefusalSaysWhatAndWhere`, `TestOutOfRangeSaysSo`,
   `TestTheNamesOfTheReasons`), and what the library returns is the caller's
-  (`TestWhatTheLibraryReturnsIsNotTheCallers`,
-  `TestAssigningErrOutOfRangeChangesNothingForTheLibrary`).
+  (`TestWhatTheLibraryReturnsIsNotTheCallers`). `ErrOutOfRange` is a constant, so no caller can
+  assign it and make `errors.Is` false for the rest of the program
+  (`TestErrOutOfRangeIsAConstantEveryRefusalAnswers`).
+- **No escaped code point is past U+FFFFF**, so an escape is of four digits or of five in braces
+  (`TestNoEscapedCodePointIsPastUFFFFF`).
 - **No value that a caller can reach is shared and changes**: the many goroutines of
   `TestTheLibraryIsSafeForManyGoroutines`, under `go test -race`.
 - **The exports are exactly the surface, each of its kind**: no alias, the error a pointer's and

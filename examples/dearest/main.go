@@ -3,13 +3,16 @@
 //
 //	go run ./examples/dearest
 //
-// The time is measured for each shape of input and divided by the octets of the text, not by what a
-// call reads: a bound or an index stops early, so its figure is an upper one. The shapes are each
-// range of the escape set at both ends, each width of character, and runs of each fault. The
-// dearest shape of each function is printed, and the run fails where any shape is dearer than TWICE
-// the README's figure for that function, so that another machine's clock does not fail it and a
-// shape that is dearer than the README says does. No test reads a clock: this is run by hand, and
-// again before the README's figures change.
+// The time is the best of three runs for each shape of input, divided by the octets of the text and
+// not by what a call reads. A bound or an index that stops early reads fewer octets than that, so
+// its figure is a lower one for what it reads; so each is asked at the place where it reads the
+// most, near the count of code points, where it reads nearly all of the text. The shapes are each
+// range of the escape set at both ends, each width of character, runs of each fault, and each
+// width with a fault at its end, where a refusal costs the host's pass and the scan. The dearest
+// shape of each function is printed, and the run fails where any shape is dearer than TWICE the
+// README's figure for that function, so that another machine's clock does not fail it and a shape
+// that is dearer than the README says does. No test reads a clock: this is run by hand, and again
+// before the README's figures change.
 package main
 
 import (
@@ -26,15 +29,16 @@ import (
 // for Quote the ns of a call.
 var readme = map[string]float64{
 	"CodePoints":             4,
-	"UTF16Len":               4,
-	"Check":                  2,
-	"LongerThan":             2,
-	"ShorterThan":            2,
-	"ByteIndex":              2,
+	"UTF16Len":               5,
+	"Check":                  3,
+	"LongerThan":             4,
+	"ShorterThan":            4,
+	"ByteIndex":              4,
 	"CodePointIndex":         4,
-	"UTF16Index":             2,
-	"Escape":                 25,
-	"Quote (a call)":         1500,
+	"UTF16Index":             5,
+	"CodePointIndexOfUTF16":  5,
+	"Escape":                 30,
+	"Quote (a call)":         2200,
 	"CodePointName (a call)": 20,
 }
 
@@ -53,6 +57,10 @@ func shapes() map[string][]byte {
 	for name, point := range map[string]rune{"a": 'a', "e acute": 0xe9, "euro": 0x20ac, "grin": 0x1f600, "U+FFFD": 0xfffd} {
 		repeat(name, []byte(string(point)))
 	}
+	for name, point := range map[string]rune{"a": 'a', "e acute": 0xe9, "euro": 0x20ac, "grin": 0x1f600} {
+		out[name+" then FF"] = append(bytes.Repeat([]byte(string(point)), 4000/len(string(point))), 0xff)
+	}
+	out["a and FF mixed"] = bytes.Repeat([]byte("a\xff"), 2048)
 	for name, fault := range map[string]string{
 		"80": "\x80", "C0 AF": "\xc0\xaf", "E2 82": "\xe2\x82", "E2 82 41": "\xe2\x82\x41",
 		"F0 9F 98": "\xf0\x9f\x98", "ED A0 80": "\xed\xa0\x80", "FF": "\xff", "E0 80": "\xe0\x80",
@@ -94,39 +102,43 @@ func main() {
 	type call struct {
 		name   string
 		perOct bool // Divided by the octets of the text, and not a call.
-		f      func(b []byte, s string)
+		f      func(b []byte, s string, count int)
 	}
 	calls := []call{
-		{"CodePoints", true, func(b []byte, s string) { sink += units.CodePoints(b) }},
-		{"UTF16Len", true, func(b []byte, s string) { sink += units.UTF16Len(b) }},
-		{"Check", true, func(b []byte, s string) {
+		{"CodePoints", true, func(b []byte, s string, count int) { sink += units.CodePoints(b) }},
+		{"UTF16Len", true, func(b []byte, s string, count int) { sink += units.UTF16Len(b) }},
+		{"Check", true, func(b []byte, s string, count int) {
 			if units.Check(b) != nil {
 				sink++
 			}
 		}},
-		{"LongerThan", true, func(b []byte, s string) {
-			if units.LongerThanCodePointsBytes(b, int64(len(b)/4)) {
+		{"LongerThan", true, func(b []byte, s string, count int) {
+			if units.LongerThanCodePointsBytes(b, int64(count-1)) {
 				sink++
 			}
 		}},
-		{"ShorterThan", true, func(b []byte, s string) {
-			if units.ShorterThanCodePointsBytes(b, int64(len(b)/4)+1) {
+		{"ShorterThan", true, func(b []byte, s string, count int) {
+			if units.ShorterThanCodePointsBytes(b, int64(count)) {
 				sink++
 			}
 		}},
-		{"ByteIndex", true, func(b []byte, s string) { n, _ := units.ByteIndex(b, len(b)/4); sink += n }},
-		{"CodePointIndex", true, func(b []byte, s string) { n, _ := units.CodePointIndex(b, len(b)-1); sink += n }},
-		{"UTF16Index", true, func(b []byte, s string) { n, _ := units.UTF16Index(s, len(b)/4); sink += n }},
-		{"Escape", true, func(b []byte, s string) { sink += len(units.EscapeBytes(b)) }},
-		{"Quote (a call)", false, func(b []byte, s string) { sink += len(units.Quote(s)) }},
+		{"ByteIndex", true, func(b []byte, s string, count int) { n, _ := units.ByteIndex(b, count); sink += n }},
+		{"CodePointIndex", true, func(b []byte, s string, count int) { n, _ := units.CodePointIndex(b, len(b)-1); sink += n }},
+		{"UTF16Index", true, func(b []byte, s string, count int) { n, _ := units.UTF16Index(s, count); sink += n }},
+		{"CodePointIndexOfUTF16", true, func(b []byte, s string, count int) {
+			n, _ := units.CodePointIndexOfUTF16(s, units.UTF16LenInString(s)-1)
+			sink += n
+		}},
+		{"Escape", true, func(b []byte, s string, count int) { sink += len(units.EscapeBytes(b)) }},
+		{"Quote (a call)", false, func(b []byte, s string, count int) { sink += len(units.Quote(s)) }},
 	}
 	failed := false
 	all := shapes()
 	for _, c := range calls {
 		worst, worstShape := 0.0, ""
 		for name, text := range all {
-			s := string(text)
-			ns := measure(func() { c.f(text, s) })
+			s, count := string(text), units.CodePoints(text)
+			ns := measure(func() { c.f(text, s, count) })
 			if c.perOct {
 				ns /= float64(len(text))
 			}

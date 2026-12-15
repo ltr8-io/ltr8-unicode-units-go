@@ -102,6 +102,13 @@ var guardTexts = []string{
 	strings.Repeat("\u00e9", 50) + strings.Repeat("\u20ac", 30) + strings.Repeat("\U0001F600", 20),
 	"ab\xe2\x82Acd\xf0\x9f\x98xy\xed\xa0\x80z\xc0\xaf\xf5\x80\x80\x80\xf4\x90\x80\x80tail\xe2\x82",
 	strings.Repeat("\xe0\x80", 60),
+	"ab\x80cdefgh",
+	"ab\xc0cdefgh",
+	"ab\xc1cdefgh",
+	"ab\xf5cdefgh",
+	"ab\xffcdefgh",
+	"ab\xf8\x80\x80\x80\x80cdefgh",
+	"\x80cdefgh",
 	"h\u00e9llo \u20ac \U0001F600 \x00\u2028\u202e end of the text that is longer than forty code points",
 }
 
@@ -244,9 +251,11 @@ func TestAQuotationReadsFortyCodePointsAndNoMore(t *testing.T) {
 	}
 }
 
-// A refusal reads as far as the octet that refuses: the last of the subpart, and the one after it
-// that is not a continuation. Octets after that are never read, so a text that is refused early
-// costs nothing of the rest.
+// A refusal of the library's own scan reads as far as the octet that refuses: the last of the
+// subpart, and the one after it that is not a continuation, and for an octet that begins no
+// sequence that octet alone. Octets after that are never read, so a text that is refused early
+// costs nothing of the rest. Check asks the host first, which reads ahead of a fault, so what is
+// held here is the scan that Check goes on to.
 func TestACheckReadsNoFurtherThanItsFault(t *testing.T) {
 	for _, text := range guardTexts {
 		m := modelOf([]byte(text))
@@ -260,7 +269,7 @@ func TestACheckReadsNoFurtherThanItsFault(t *testing.T) {
 			}
 		}
 		got := extent(t, text, func(s string, b []byte) string {
-			return fmt.Sprint(units.CheckString(s), units.Check(b))
+			return fmt.Sprint(units.ScanCheckString(s), units.ScanCheck(b))
 		})
 		if got != want {
 			t.Errorf("Check(%.60q) reads %d octets, want %d", text, got, want)

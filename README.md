@@ -101,7 +101,7 @@ expression. The suite holds that expression as it holds the library's.
 | The quotation of a text or of octets | `Quote(s string) string`, `QuoteBytes(b []byte) string` |
 | The escapes of a text or of octets | `Escape(s string) string`, `EscapeBytes(b []byte) string` |
 | A code point's name | `CodePointName(codePoint rune) (string, error)` |
-| A value that is no code point, an index outside its text | `ErrOutOfRange`, found by `errors.Is` |
+| A value that is no code point, an index outside its text | `ErrOutOfRange`, a constant, found by `errors.Is` and `==` |
 | The UTF-16 index of a code point of a string | `UTF16Index(s string, cp int) (int, error)` |
 | The code-point index of a UTF-16 unit of a string | `CodePointIndexOfUTF16(s string, i int) (int, error)` |
 | The octet index of a code point of octets | `ByteIndex(b []byte, cp int) (int, error)`, `ByteIndexInString(s string, cp int) (int, error)` |
@@ -114,7 +114,7 @@ A limit is an `int64`, so that every limit of the suite to 2^53 - 1 is asked on 
 none is shorter. An index inside a character answers the start of the character it falls in. A
 refusal holds a reason and two numbers and nothing of the octets, so its message and every way of
 printing it are safe to log. Nothing is wrapped: `Check` returns the `*SyntaxError` itself, and an
-index or a code point out of range returns `ErrOutOfRange` itself.
+index or a code point out of range returns `ErrOutOfRange` itself, which no caller can assign.
 
 ## Conformance
 
@@ -162,9 +162,13 @@ that state one below 0 run.
   octet is read. Any other is read as far as the code point before the one that decides. Tests of
   every bound, index and quotation read the text over memory that faults, and say how far each
   reads.
-- **Nothing is wrapped that Go answers.** `len(s)`, `utf8.Valid` and `string(b)` are exact, and are
-  what the table names. `utf8.Valid` is also faster than `Check` on text that is UTF-8, so a caller
-  who needs the verdict alone asks it.
+- **The host answers what it answers exactly, and the library asks it first.** `len(s)`,
+  `utf8.Valid` and `string(b)` are exact, and are what the table names. `Check`, `CodePoints` and
+  `UTF16Len` ask `utf8.Valid`; where the text is UTF-8 that is the whole of `Check`, and the counts
+  add a tally of its continuation octets, eight at a time, which is faster than the host's
+  `utf8.RuneCount` by itself. Only text that is refused is read again by the library's own scan of
+  Table 3-7, to find the reason and the place of a refusal, or to count its maximal subparts. A
+  caller who needs the verdict alone may ask `utf8.Valid`, and saves a call.
 - **`encoding/json` gives U+FFFD** for an octet that is no UTF-8 in a string that it reads, so a
   text that a caller unmarshals reaches this library as another text than the one written. A caller
   who wants to refuse such text asks `Check` of the octets before they are unmarshalled.
@@ -177,28 +181,40 @@ that state one below 0 run.
 ## What it costs
 
 Measured by `go run ./examples/dearest`, which searches each shape of input for the dearest: each
-range of the escape set at both ends, each width of character, and runs of each fault. The figures
-are of an Apple M-series machine. They are the dearest of several runs, divided by the octets of
-the text, which for a bound or an index is more than it reads. The program fails where any shape it
-tries is dearer than twice the figure, so that another machine's clock does not fail it. A test
+range of the escape set at both ends, each width of character, runs of each fault, and each width
+with a fault at its end. Each figure is the best of three runs of at least 5 ms, of the dearest
+shape, divided by the octets of the text and not by the octets a call reads. A bound and an index
+are asked near the count of code points, where they read nearly all of the text, and not at a
+quarter of it, which a bound settles without reading. The figures are of an Apple M-series
+machine, and a run varies by a tenth and now and then by more. The program fails where any shape
+it tries is dearer than twice the figure, so that another machine's clock does not fail it. A test
 asserts the allocations, which are exact.
 
 | Call | Time, at most | Dearest input | Allocates |
 |---|---|---|---|
-| `CodePoints`, `UTF16Len` | 4 ns an octet | a run of faults of one octet, `FF` | nothing |
-| `LongerThanCodePoints`, `ShorterThanCodePoints` | 2 ns an octet | a run of four-octet characters | nothing |
-| `Check`, refused or not | 2 ns an octet | a run of four-octet characters; a refusal stops at the fault | the error, 24 bytes (16 where an int has 32 bits), when it refuses |
-| `UTF16Index`, `ByteIndex` | 2 ns an octet | a run of four-octet characters | nothing |
-| `CodePointIndex`, `CodePointIndexOfUTF16` | 4 ns an octet | a run of faults of one octet | nothing |
-| `Escape` | 25 ns an octet | a run of faults of two octets, each written as U+FFFD | one `string` |
-| `Quote` | 1,500 ns a call | any: it reads 40 code points | one `string` |
+| `CodePoints` | 4 ns an octet | a run of `FF` or `F5`, the library's own scan | nothing |
+| `UTF16Len` | 5 ns an octet | a run of `F5` or `FF` | nothing |
+| `Check`, refused or not | 3 ns an octet | four-octet characters and a fault at the end: the host's pass and the scan | the error, 24 bytes (16 where an int has 32 bits), when it refuses |
+| `LongerThanCodePoints`, `ShorterThanCodePoints` | 4 ns an octet | a run of `F5` or `FF`, asked at the count | nothing |
+| `UTF16Index`, `ByteIndex` | 5 and 4 ns an octet | a run of `F5`, asked at the count | nothing |
+| `CodePointIndex` | 4 ns an octet | a run of `F5` or `FF` | nothing |
+| `CodePointIndexOfUTF16` | 10 ns an octet | a run of `FF` | nothing |
+| `Escape` | 30 ns an octet | a run of faults of one or two octets, `F4 90`, `F0 80`, `F5` | one `string` |
+| `Quote` | 2,200 ns a call | any of the escaped: it reads 40 code points and writes at most 365 octets | one `string` |
 | `CodePointName` | 20 ns a call | any | one `string` of 8 bytes |
+
+Text that is UTF-8 is the cheap case: `Check` is `utf8.Valid`, which reads ASCII at tens of
+gigabytes a second, and the counts add a tally of about 5 GB a second. Text that is refused is the
+dear one, since it is read by the host to its first fault and then by the scan, so **a refusal costs
+at most the host's pass to the fault plus the library's scan**, and not the same as an accepted
+text. The scan reads no further than the fault; a test holds that of the scan alone, since the host
+reads ahead of a fault within the text.
 
 Memory is the `string` of `Escape` and nothing else, written in one allocation of the size counted
 first: **at most six octets for each octet read**, at U+0000, one octet written as `\u0000`, and
-Go's allocator rounds a size up by an eighth at most. A quotation is at most 365 octets. A refused
-`Check` allocates its error and nothing more, and costs no more than an accepted one, which reads to
-the end. The allocation test asserts each figure of this table.
+Go's allocator rounds a size up to its next class, which for a small size is a good part more: a
+quotation of 33 octets takes 48, and one of 9 takes 16. A quotation is at most 365 octets. A refused
+`Check` allocates its error and nothing more. The allocation test asserts each figure of this table.
 
 ## Building
 

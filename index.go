@@ -6,12 +6,12 @@ package units
 // below 0 or past the end is refused with ErrOutOfRange. It reads the first cp code points.
 func UTF16Index(s string, cp int) (int, error) {
 	if cp < 0 {
-		return 0, outOfRange
+		return 0, ErrOutOfRange
 	}
 	units := 0
 	for i, seen := 0, 0; seen < cp; seen++ {
 		if i >= len(s) {
-			return 0, outOfRange
+			return 0, ErrOutOfRange
 		}
 		w, reason := sequence(s, i)
 		units += units16(w, reason)
@@ -26,7 +26,7 @@ func UTF16Index(s string, cp int) (int, error) {
 // with ErrOutOfRange.
 func CodePointIndexOfUTF16(s string, i int) (int, error) {
 	if i < 0 {
-		return 0, outOfRange
+		return 0, ErrOutOfRange
 	}
 	units, seen := 0, 0
 	for pos := 0; pos < len(s); seen++ {
@@ -41,18 +41,18 @@ func CodePointIndexOfUTF16(s string, i int) (int, error) {
 	if i == units {
 		return seen, nil
 	}
-	return 0, outOfRange
+	return 0, ErrOutOfRange
 }
 
 // byteIndex is the octet index of the code point at cp of s, or of its end.
 func byteIndex[S octets](s S, cp int) (int, error) {
 	if cp < 0 {
-		return 0, outOfRange
+		return 0, ErrOutOfRange
 	}
 	i := 0
 	for seen := 0; seen < cp; seen++ {
 		if i >= len(s) {
-			return 0, outOfRange
+			return 0, ErrOutOfRange
 		}
 		w, _ := sequence(s, i)
 		i += w
@@ -63,7 +63,7 @@ func byteIndex[S octets](s S, cp int) (int, error) {
 // codePointIndex is the code-point index of the octet at i of s, or of its end.
 func codePointIndex[S octets](s S, i int) (int, error) {
 	if i < 0 || i > len(s) {
-		return 0, outOfRange
+		return 0, ErrOutOfRange
 	}
 	seen := 0
 	for pos := 0; pos < len(s); seen++ {

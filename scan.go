@@ -1,5 +1,7 @@
 package units
 
+import "math/bits"
+
 // octets is what the library reads: a string or a slice of bytes, which hold the same octets.
 type octets interface{ ~string | ~[]byte }
 
@@ -177,4 +179,50 @@ func shorter[S octets](s S, min int64) bool {
 		i += w
 	}
 	return true
+}
+
+// load is the eight octets of s from i, as one little-endian word. The compiler makes one load of
+// it, for a string and for a slice alike.
+func load[S octets](s S, i int) uint64 {
+	_ = s[i+7]
+	return uint64(s[i]) | uint64(s[i+1])<<8 | uint64(s[i+2])<<16 | uint64(s[i+3])<<24 |
+		uint64(s[i+4])<<32 | uint64(s[i+5])<<40 | uint64(s[i+6])<<48 | uint64(s[i+7])<<56
+}
+
+// tally is the octets of s that continue a sequence (80 to BF) and the octets that lead one of
+// four octets (F0 to FF), a word of eight at a time. Of octets that are UTF-8 they are all there
+// is to know: the code points are the octets less the first, and the UTF-16 units are those and
+// the second. Of octets that are not UTF-8 they say nothing, so the caller has judged them first.
+func tally[S octets](s S) (continuations, fours int) {
+	const high = 0x8080808080808080
+	i := 0
+	for ; i+8 <= len(s); i += 8 {
+		x := load(s, i)
+		// A continuation has bit 7 set and bit 6 clear. A lead of four has bits 7, 6, 5 and 4 set,
+		// which no octet of UTF-8 above F4 has.
+		continuations += bits.OnesCount64(x & ^(x << 1) & high)
+		fours += bits.OnesCount64(x & (x << 1) & (x << 2) & (x << 3) & high)
+	}
+	for ; i < len(s); i++ {
+		c := s[i]
+		if c&0xC0 == 0x80 {
+			continuations++
+		}
+		if c >= 0xF0 {
+			fours++
+		}
+	}
+	return continuations, fours
+}
+
+// wellFormedCount is the code points of octets that are UTF-8.
+func wellFormedCount[S octets](s S) int {
+	continuations, _ := tally(s)
+	return len(s) - continuations
+}
+
+// wellFormedUnits is the UTF-16 units of octets that are UTF-8.
+func wellFormedUnits[S octets](s S) int {
+	continuations, fours := tally(s)
+	return len(s) - continuations + fours
 }

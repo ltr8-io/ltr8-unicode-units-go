@@ -75,11 +75,11 @@ func TestOutOfRangeSaysSo(t *testing.T) {
 	}
 }
 
-// What a caller does to ErrOutOfRange changes nothing for the library: it answers its own value.
-func TestAssigningErrOutOfRangeChangesNothingForTheLibrary(t *testing.T) {
-	saved := units.ErrOutOfRange
-	t.Cleanup(func() { units.ErrOutOfRange = saved })
-	units.ErrOutOfRange = errors.New("another")
+// ErrOutOfRange is a constant: a caller cannot assign it, and every function that refuses with it
+// answers that constant, found by errors.Is and by ==, with the message that is its reason. A
+// variable of the type would not compile here, and the assignment that would is no source.
+func TestErrOutOfRangeIsAConstantEveryRefusalAnswers(t *testing.T) {
+	const same = units.ErrOutOfRange // Compiles only where it is a constant.
 	asks := map[string]func() error{
 		"CodePointName":          func() error { _, err := units.CodePointName(-1); return err },
 		"UTF16Index":             func() error { _, err := units.UTF16Index("a", -1); return err },
@@ -91,12 +91,15 @@ func TestAssigningErrOutOfRangeChangesNothingForTheLibrary(t *testing.T) {
 	}
 	for name, ask := range asks {
 		err := ask()
-		if err == nil || err.Error() != "units: OUT_OF_RANGE" || errors.Is(err, units.ErrOutOfRange) {
-			t.Errorf("%s answers %v after the caller's assignment", name, err)
+		if err == nil || err.Error() != "units: OUT_OF_RANGE" || err != error(same) || !errors.Is(err, same) {
+			t.Errorf("%s answers %v, not ErrOutOfRange", name, err)
 		}
-		if !errors.Is(err, saved) {
-			t.Errorf("%s answers %v, which is not the library's own ErrOutOfRange", name, err)
+		if errors.Unwrap(err) != nil {
+			t.Errorf("%s answers an error that wraps another", name)
 		}
+	}
+	if errors.Is(errors.New("units: OUT_OF_RANGE"), same) {
+		t.Error("another error with the words is ErrOutOfRange")
 	}
 }
 

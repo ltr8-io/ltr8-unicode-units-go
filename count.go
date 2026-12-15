@@ -1,22 +1,47 @@
 package units
 
+import "unicode/utf8"
+
 // CodePointsInString is the code points in the text s: a text that is UTF-8 holds as many as its
 // well-formed sequences, and where s holds octets that are no UTF-8, each maximal subpart of
 // section 3.9 counts one, as one U+FFFD. Go's utf8.RuneCountInString counts one for each such
 // octet.
-func CodePointsInString(s string) int { return count(s) }
+//
+// Text that is UTF-8 is counted by the host's verdict and a count of its continuation octets;
+// text that is not is read again by the library's own scan of Table 3-7.
+func CodePointsInString(s string) int {
+	if utf8.ValidString(s) {
+		return wellFormedCount(s)
+	}
+	return count(s)
+}
 
 // CodePoints is the code points in the text that the UTF-8 octets b decode to, each maximal
 // subpart of octets that are no UTF-8 one.
-func CodePoints(b []byte) int { return count(b) }
+func CodePoints(b []byte) int {
+	if utf8.Valid(b) {
+		return wellFormedCount(b)
+	}
+	return count(b)
+}
 
 // UTF16Len is the UTF-16 units in the text that the UTF-8 octets b decode to: two for a sequence
 // of four octets, and one for every other sequence and each maximal subpart.
-func UTF16Len(b []byte) int { return utf16Length(b) }
+func UTF16Len(b []byte) int {
+	if utf8.Valid(b) {
+		return wellFormedUnits(b)
+	}
+	return utf16Length(b)
+}
 
 // UTF16LenInString is the UTF-16 units in the text s, as UTF16Len counts them in octets: a string
 // that holds octets that are no UTF-8 counts one for each maximal subpart.
-func UTF16LenInString(s string) int { return utf16Length(s) }
+func UTF16LenInString(s string) int {
+	if utf8.ValidString(s) {
+		return wellFormedUnits(s)
+	}
+	return utf16Length(s)
+}
 
 // LongerThanCodePoints is whether the text s holds more than max code points, as
 // CodePointsInString counts them. A max below 0 is answered, and every text is longer. It reads
@@ -37,8 +62,20 @@ func ShorterThanCodePoints(s string, min int64) bool { return shorter(s, min) }
 func ShorterThanCodePointsBytes(b []byte, min int64) bool { return shorter(b, min) }
 
 // Check is nil where the octets b are UTF-8, and otherwise the *SyntaxError of the first sequence
-// that is refused, which holds its reason, its index and the length of its maximal subpart.
-func Check(b []byte) error { return check(b) }
+// that is refused, which holds its reason, its index and the length of its maximal subpart. The
+// host's utf8.Valid judges first, and the library's own scan finds the reason and the place of a
+// refusal, so a refusal costs the host's pass to the fault and the scan to it.
+func Check(b []byte) error {
+	if utf8.Valid(b) {
+		return nil
+	}
+	return check(b)
+}
 
 // CheckString is Check of the octets of s.
-func CheckString(s string) error { return check(s) }
+func CheckString(s string) error {
+	if utf8.ValidString(s) {
+		return nil
+	}
+	return check(s)
+}
