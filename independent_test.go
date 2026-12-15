@@ -185,8 +185,8 @@ func TestTheUTF16UnitsAgreeWithGoForTextThatIsUTF8(t *testing.T) {
 
 // The owner decided on 2026-12-15 what a string that is no UTF-8 answers for the octets of its
 // UTF-8 and for its UTF-16 units. It answers its length for the first, as len does, and for the
-// second one unit for each maximal subpart and each character that is UTF-8, as the text a decoder
-// makes would.
+// second the units of the text that a decoder writing one U+FFFD for each maximal subpart makes,
+// where a character from U+10000 is two.
 func TestAStringThatIsNoUTF8(t *testing.T) {
 	for _, tc := range []struct {
 		text         string
@@ -201,6 +201,7 @@ func TestAStringThatIsNoUTF8(t *testing.T) {
 		{"\xf0\x80\x80\x80", 4, 4, 4, 4},
 		{"\xf0\x9f\x98", 3, 1, 1, 3},
 		{"\U0001F600\xff", 5, 2, 3, 2},
+		{"\xff\U0001F600", 5, 2, 3, 2},
 		{"a\xe0\x80b", 4, 4, 4, 4},
 		{"\xe0\x80\xe0\x80", 4, 4, 4, 4},
 	} {
