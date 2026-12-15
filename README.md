@@ -1,14 +1,244 @@
 # ltr8-unicode-units-go
 
-Text measured and judged in Unicode's units, for Go.
+Text counted and judged in Unicode's units, for Go: code points, UTF-8 octets and UTF-16 units. It
+also quotes text that was refused, for a message, with one frozen set of escapes.
 
 It is the Go port of the ltr8-unicode-units project, one library in several languages, whose hub is
 [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The documentation of
 the ltr8 libraries is published at https://ltr8.io.
 
-The project is being set up: its standards and its scope are not yet decided. The library is not
-written yet, and nothing is released.
+The library holds no Unicode data that changes between versions, so it answers alike on every Go
+and moves to no new version of Unicode. It depends on nothing outside Go's standard library, and
+holds no `unsafe`. Nothing is released yet.
+
+## Requirements
+
+Go 1.26.0 or later. The module is `ltr8.io/unicode-units` and the package is `units`, so an import
+names it:
+
+```
+import units "ltr8.io/unicode-units"
+```
+
+Nothing is released, so there is no `go get` line yet. A program that tries the library before its
+first tag names the directory, with `GOPRIVATE=github.com/ltr8-io/*,ltr8.io/*` in the environment
+so that Go asks neither the module proxy nor the checksum database for it:
+
+```
+require ltr8.io/unicode-units v0.0.0
+replace ltr8.io/unicode-units => ../ltr8-unicode-units-go
+```
+
+## A first look
+
+```go
+// Octets that end inside a character: h, e acute, and half of a euro sign.
+octets := []byte("h\xc3\xa9\xe2\x82")
+
+// Each maximal subpart counts one code point, as one U+FFFD stands for it.
+fmt.Println(units.CodePoints(octets), utf8.RuneCount(octets))
+
+err := units.Check(octets)
+if refusal, ok := errors.AsType[*units.SyntaxError](err); ok {
+	fmt.Println(refusal.Reason, refusal.Index, refusal.Length)
+}
+
+// A message that names what it refused quotes it, bounded and escaped.
+fmt.Println(strconv.QuoteToASCII(units.QuoteBytes(octets)))
+// Output:
+// 3 4
+// TRUNCATED 3 2
+// "\"h\u00e9\ufffd\""
+```
+
+A text that is refused is quoted at most 40 code points long, each escaped or as itself, with three
+dots where more follow:
+
+```go
+fmt.Println(units.Quote("say \"hi\"\n"))
+fmt.Println(units.Quote("\xe2\x80\xaeevil\x00"))
+fmt.Println(units.Quote(strings.Repeat("0123456789", 5)))
+// Output:
+// "say \u0022hi\u0022\u000A"
+// "\u202Eevil\u0000"
+// "0123456789012345678901234567890123456789..."
+```
+
+A bound reads nothing where the length of the text settles it:
+
+```go
+// The length settles most: no octet of a long text is read to say that it is long.
+long := strings.Repeat("\xf0\x9f\x98\x80", 1000)
+fmt.Println(units.LongerThanCodePoints(long, 999), units.LongerThanCodePoints(long, 1000))
+fmt.Println(units.ShorterThanCodePoints(long, 1001), units.ShorterThanCodePoints(long, 1000))
+// Output:
+// true false
+// true false
+```
+
+## The public surface
+
+A text is a `string`, with a function for `[]byte` beside each read of any length, as
+`unicode/utf8` has. An index counts octets, or code points where its name says so. A `string` may
+hold octets that are no UTF-8, as every Go string may, and every function reads it as the text a
+decoder makes that writes one U+FFFD for each maximal subpart.
+
+Where Go answers a question exactly, the library exports nothing, and the row names Go's own
+expression. The suite holds that expression as it holds the library's.
+
+| Question | Here |
+|---|---|
+| The code points in the text octets decode to, or in a string | `CodePoints(b []byte) int`, `CodePointsInString(s string) int` |
+| The UTF-16 units in the text octets decode to | `UTF16Len(b []byte) int`, `UTF16LenInString(s string) int` |
+| The octets of a string's UTF-8 | Go: `len(s)` |
+| More than `max` code points | `LongerThanCodePoints(s string, max int64) bool`, `LongerThanCodePointsBytes(b []byte, max int64) bool` |
+| Fewer than `min` code points | `ShorterThanCodePoints(s string, min int64) bool`, `ShorterThanCodePointsBytes(b []byte, min int64) bool` |
+| More, or fewer, octets of UTF-8 | Go: `int64(len(s)) > max`, `int64(len(s)) < min` |
+| Whether octets are UTF-8 | Go: `utf8.Valid(b)`, `utf8.ValidString(s)` |
+| Octets that are no UTF-8, refused | `Check(b []byte) error`, `CheckString(s string) error`, which return a `*SyntaxError` |
+| The refusal, its reason, its index, its maximal subpart | `SyntaxError{Reason, Index, Length}`; `Reason` is `InvalidStart`, `InvalidContinuation` or `Truncated`, and has `String()` |
+| The text octets encode | Go: `string(b)`, after `Check` |
+| The quotation of a text or of octets | `Quote(s string) string`, `QuoteBytes(b []byte) string` |
+| The escapes of a text or of octets | `Escape(s string) string`, `EscapeBytes(b []byte) string` |
+| A code point's name | `CodePointName(codePoint rune) (string, error)` |
+| A value that is no code point, an index outside its text | `ErrOutOfRange`, found by `errors.Is` |
+| The UTF-16 index of a code point of a string | `UTF16Index(s string, cp int) (int, error)` |
+| The code-point index of a UTF-16 unit of a string | `CodePointIndexOfUTF16(s string, i int) (int, error)` |
+| The octet index of a code point of octets | `ByteIndex(b []byte, cp int) (int, error)`, `ByteIndexInString(s string, cp int) (int, error)` |
+| The code-point index of an octet | `CodePointIndex(b []byte, i int) (int, error)`, `CodePointIndexInString(s string, i int) (int, error)` |
+| The four steps over UTF-16 indexes | none: declared `utf16_steps` |
+| The first lone surrogate of a text | none: a `string` holds none |
+
+A limit is an `int64`, so that every limit of the suite to 2^53 - 1 is asked on a platform where an
+`int` has 32 bits. A limit below zero is answered, as arithmetic answers it: every text is longer,
+none is shorter. An index inside a character answers the start of the character it falls in. A
+refusal holds a reason and two numbers and nothing of the octets, so its message and every way of
+printing it are safe to log. Nothing is wrapped: `Check` returns the `*SyntaxError` itself, and an
+index or a code point out of range returns `ErrOutOfRange` itself.
+
+## Conformance
+
+The hub's conformance suite is asked of the library case by case, by `TestHub`, at the commit that
+`scripts/fetch-references.sh` pins. The port declares that it lacks three capabilities, and the
+hub's `docs/differences.md` says why:
+
+| Declaration | Cases it marks | Why |
+|---|---:|---|
+| `lone_surrogates` | 2,342 | a Go `string` holds a lone surrogate only as the three octets `ED A0 80`, which are no UTF-8 and three maximal subparts |
+| `utf16_steps` | 1,552 | the steps read a UTF-16 index, and an index here counts octets |
+| `first_lone_surrogate` | 243 | a `string` holds none to find |
+
+A case that two declarations mark is skipped once: 2,993 of 11,535 are skipped, 2,342 for
+`lone_surrogates`, 548 more for `utf16_steps` and 103 more for `first_lone_surrogate`, counted for
+the first that marks each, and 8,542 run. All 8,542 pass, 4,539 of them of octets. The port declares
+no `negative_options`, since an `int` and an `int64` hold every option of the suite, and the cases
+that state one below 0 run.
+
+## Rules a newcomer meets
+
+- **Ill-formed octets count one code point for each maximal subpart**, as section 3.9 of the Unicode
+  Standard writes one U+FFFD for each. `E2 82 41` is two code points, the second `A`. Go's
+  `utf8.RuneCount`, a `for range` over a string and `[]rune(s)` count one for each octet that is no
+  UTF-8, which is three, and `bytes.ToValidUTF8` puts one U+FFFD for a run of bad octets of any
+  length. `utf8.Valid` and the place where `utf8.DecodeRune` first gives a width of 1 are exact, and
+  the reason and the length of the subpart are the library's own scan of Table 3-7.
+- **A string that is no UTF-8 is read as its octets are.** Awaiting the owner: the hub does not say
+  what `utf8-octets` and the UTF-16 formats answer for such a string. Until it does, the octets of
+  its UTF-8 are its length, `len(s)`, and its UTF-16 units are one for each maximal subpart and
+  each character that is UTF-8. `UTF16LenInString("\xff")` is 1.
+- **The quotation is not `strconv.Quote` or `unicode.IsPrint`.** They escape every unassigned code
+  point, and Go's `unicode` tables move with each Go: `strconv.Quote` escapes 959,060 code points
+  that the frozen set writes as themselves on Go 1.26, which holds Unicode 15.0, and 948,445 on Go
+  1.27, which holds 17.0. The escaped set is frozen: the controls, `"` and `\`, U+2028 and U+2029,
+  the surrogates, the format characters of Unicode 16.0, the other default ignorable code points,
+  and the ranges Unicode reserves for them. Every other code point is written as itself, so that
+  every port and every Go quotes alike at one version. `escaped.go` is generated from the hub's
+  table by `scripts/generate-escapes.py`, 30 ranges once those that touch are joined, and CI holds
+  the file to the hub's table. A test holds the set to Go's own tables, so that a version of
+  Unicode that assigns an invisible code point outside the reserved ranges is seen.
+- **A quotation shows 40 code points**, then `...` where more follow, and reads no more of the text.
+- **A bound reads no more than it needs.** A text of `max` octets or fewer is no longer than `max`
+  code points, and one of more than `4 * max` octets is longer: the length settles both, and no
+  octet is read. Any other is read as far as the code point before the one that decides. Tests of
+  every bound, index and quotation read the text over memory that faults, and say how far each
+  reads.
+- **Nothing is wrapped that Go answers.** `len(s)`, `utf8.Valid` and `string(b)` are exact, and are
+  what the table names. `utf8.Valid` is also faster than `Check` on text that is UTF-8, so a caller
+  who needs the verdict alone asks it.
+- **`encoding/json` gives U+FFFD** for an octet that is no UTF-8 in a string that it reads, so a
+  text that a caller unmarshals reaches this library as another text than the one written. A caller
+  who wants to refuse such text asks `Check` of the octets before they are unmarshalled.
+- **Indexes count octets**, and `UTF16Index` and `CodePointIndexOfUTF16` convert to and from UTF-16
+  units, which the Language Server Protocol counts by default.
+- **A value that is no code point is refused** by `CodePointName` with `ErrOutOfRange`: a `rune`
+  holds a surrogate, which is named as any other, and values past U+10FFFF or below 0, which are
+  not.
+
+## What it costs
+
+Measured by `go run ./examples/dearest`, which searches each shape of input for the dearest: each
+range of the escape set at both ends, each width of character, and runs of each fault. The figures
+are of an Apple M-series machine. They are the dearest of several runs, divided by the octets of
+the text, which for a bound or an index is more than it reads. The program fails where any shape it
+tries is dearer than twice the figure, so that another machine's clock does not fail it. A test
+asserts the allocations, which are exact.
+
+| Call | Time, at most | Dearest input | Allocates |
+|---|---|---|---|
+| `CodePoints`, `UTF16Len` | 4 ns an octet | a run of faults of one octet, `FF` | nothing |
+| `LongerThanCodePoints`, `ShorterThanCodePoints` | 2 ns an octet | a run of four-octet characters | nothing |
+| `Check`, refused or not | 2 ns an octet | a run of four-octet characters; a refusal stops at the fault | the error, 24 bytes, when it refuses |
+| `UTF16Index`, `ByteIndex` | 2 ns an octet | a run of four-octet characters | nothing |
+| `CodePointIndex`, `CodePointIndexOfUTF16` | 4 ns an octet | a run of faults of one octet | nothing |
+| `Escape` | 25 ns an octet | a run of faults of two octets, each written as U+FFFD | one `string` |
+| `Quote` | 1,500 ns a call | any: it reads 40 code points | one `string` |
+| `CodePointName` | 20 ns a call | any | one `string` of 8 bytes |
+
+Memory is the `string` of `Escape` and nothing else, written in one allocation of the size counted
+first: **at most six octets for each octet read**, at U+0000, one octet written as `\u0000`, and
+Go's allocator rounds a size up by an eighth at most. A quotation is at most 365 octets. A refused
+`Check` allocates its error and nothing more, and costs no more than an accepted one, which reads to
+the end. The allocation test asserts each figure of this table.
+
+## Building
+
+```bash
+./scripts/fetch-references.sh
+test -z "$(gofmt -l .)"
+go mod tidy -diff
+go vet ./...
+python3 -I scripts/generate-escapes.py --check
+go test ./...
+go test -race ./...
+go test -run '^$' -fuzz FuzzRead -fuzztime 30s -fuzzminimizetime 10x .
+GOARCH=386 go test ./...
+```
+
+`CLAUDE.md` lists them with what each holds. `LTR8_HUB_UNICODE_UNITS` names another checkout of the
+hub, so that the library is tested on a change to the suite before the pin moves.
+`scripts/plant-breaks.py` plants breaks in a copy of the library and names the tests that catch
+each.
+
+## Issues and contributions
+
+This repository is the Go port of the ltr8-unicode-units project, whose hub is
+[ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The same version number
+means the same behaviour in each port. The documentation of the ltr8 libraries is published at
+https://ltr8.io.
+
+A problem with this library is reported at the hub's
+[issues](https://github.com/ltr8-io/ltr8-unicode-units/issues); this repository takes no issues.
+Pull requests are not accepted here: the ports must answer alike, so a change is made by the project
+across every port at once, from an issue at the hub. The policy is the hub's
+[CONTRIBUTING.md](https://github.com/ltr8-io/ltr8-unicode-units/blob/main/CONTRIBUTING.md).
+
+## Origin
+
+Written for the project from the hub's contract and its conformance suite, and from what Go's own
+standard library answers.
 
 ## Licence
 
-Apache-2.0. See [`LICENSE`](LICENSE).
+Copyright (c) 2026, [Litterat Pty Ltd](https://litterat.io).
+
+Apache License 2.0; see [LICENSE](LICENSE).

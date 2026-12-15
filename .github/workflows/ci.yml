@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Go ${{ matrix.go }}
+    runs-on: ubuntu-26.04
+    strategy:
+      # One Go failing says nothing of the other.
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Go that go.mod admits, exactly.
+          - go: '1.26'
+            version: '1.26.0'
+          # The newest released.
+          - go: '1.27'
+            version: '1.27'
+    env:
+      # The Go that is tested is the one installed, and never one that Go fetches for itself.
+      GOTOOLCHAIN: local
+      # Nothing of this module is asked of the module proxy or the checksum database until its
+      # first release, which Go would otherwise keep for good.
+      GOPRIVATE: github.com/ltr8-io/*,ltr8.io/*
+    steps:
+      - uses: actions/checkout@v7
+
+      # There is no go.sum to key a cache by, since there is no dependency.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.version }}
+          check-latest: true
+          cache: false
+
+      # TestHub asks the library every case of the suite but those of a capability it declares
+      # lacking, and fails where it finds none.
+      - name: Fetch the hub's conformance suite
+        run: ./scripts/fetch-references.sh
+
+      - name: Format
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+
+      - name: Module file
+        run: go mod tidy -diff
+
+      - name: Vet
+        run: go vet ./...
+
+      # escaped.go is the hub's table of escapes, as the script writes it.
+      - name: The table of escapes is the hub's
+        run: python3 -I scripts/generate-escapes.py --check
+
+      - name: Test
+        run: go test ./...
+
+      # No shared value is reachable by a caller, and many goroutines read alike.
+      - name: Test with the race detector
+        run: go test -race ./...
+
+      # By default Go may spend a minute on shortening one text, and the run would ask little else.
+      - name: Fuzz
+        run: go test -run '^$' -fuzz FuzzRead -fuzztime 30s -fuzzminimizetime 10x .
+
+      # Where an int has 32 bits.
+      - name: Test on a 32-bit platform
+        run: go test ./...
+        env:
+          GOARCH: '386'
