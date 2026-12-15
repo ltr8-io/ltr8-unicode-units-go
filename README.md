@@ -4,8 +4,8 @@ Text counted and judged in Unicode's units, for Go: code points, UTF-8 octets an
 also quotes text that was refused, for a message, with one frozen set of escapes.
 
 It is the Go port of the ltr8-unicode-units project, one library in several languages, whose hub is
-[ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The documentation of
-the ltr8 libraries is published at https://ltr8.io.
+[ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). This port's page is
+https://ltr8.io/unicode-units/go/.
 
 The library holds no Unicode data that changes between versions, so it answers alike on every Go
 and moves to no new version of Unicode. It depends on nothing outside Go's standard library, and
@@ -239,8 +239,7 @@ each.
 
 This repository is the Go port of the ltr8-unicode-units project, whose hub is
 [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The same version number
-means the same behaviour in each port. The documentation of the ltr8 libraries is published at
-https://ltr8.io.
+means the same behaviour in each port. This port's page is https://ltr8.io/unicode-units/go/.
 
 A problem with this library is reported at the hub's
 [issues](https://github.com/ltr8-io/ltr8-unicode-units/issues); this repository takes no issues.
