@@ -173,16 +173,25 @@ Each is easy to break silently; the test that holds it is named.
   once, at the size they keep, and an escape holds at most six octets for each octet read**
   (`TestWhatTheLibraryReadsAllocatesNothing`, `TestARefusedDecodeAllocatesTheErrorAlone`,
   `TestWhatTheLibraryWritesAllocatesOnceAtItsSize`).
-- **A refusal says what it says and holds nothing of the text**: each message and each way of
+- **A refusal says what it says and holds nothing of the text.** Each message and each way of
   printing it is compared whole (`TestEachRefusalSaysWhatAndWhere`, `TestOutOfRangeSaysSo`,
-  `TestTheNamesOfTheReasons`). By every path that refuses, over texts and octets whose characters
-  and octets are distinctive, no message holds any of them and no refusal has a cause
-  (`TestNoRefusalHoldsAnyOfTheInput`, with its control `TestTheCheckForTheInputSeesIt`), a
-  `*SyntaxError` holds three integers and no method but `Error`
-  (`TestASyntaxErrorHoldsThreeIntegersAndNothingElse`), and a function added that returns an error
-  is found (`TestEveryFunctionThatRefusesIsAsked`). What the library returns is the caller's
-  (`TestWhatTheLibraryReturnsIsNotTheCallers`). `ErrOutOfRange` is a constant, so no caller can
-  assign it and make `errors.Is` false for the rest of the program
+  `TestTheNamesOfTheReasons`). `TestNoRefusalHoldsAnyOfTheInput` makes the 462 refusals of every
+  path that refuses (`Check`, `CheckString`, a window of octets, the six index functions at three
+  indexes outside a text, and `CodePointName`) from three surrounds of each fault, which differ in
+  every character and octet outside it and beside it. It holds three things: each refusal prints
+  as the message of its reason, index and length, in `Error` and in `%v`, `%+v`, `%s`, `%#v` and
+  `%q`, so that anything added to it fails, an octet in any base or a neighbour of the fault among
+  them; each prints the same from each surround; and none holds a marker word, a letter of one, a
+  character beyond ASCII or a byte past 7F, and none has a cause, joined errors or a `Cause`.
+  `TestTheCheckForTheInputSeesIt` holds that those words are found. A `*SyntaxError` holds three
+  integers and no method but `Error`
+  (`TestASyntaxErrorHoldsThreeIntegersAndNothingElse`). Every path that can answer an error,
+  which is a function, a method of an exported type, or a variable that holds a function, with a
+  result that is an error or a type that implements one, is asked
+  (`TestEveryFunctionThatRefusesIsAsked`, over the types of the package, and
+  `TestTheSearchForWhatRefusesFindsEachForm`, over each form of it). What the library returns is
+  the caller's (`TestWhatTheLibraryReturnsIsNotTheCallers`). `ErrOutOfRange` is a constant, so no
+  caller can assign it and make `errors.Is` false for the rest of the program
   (`TestErrOutOfRangeIsAConstantEveryRefusalAnswers`).
 - **No escaped code point is past U+FFFFF**, so an escape is of four digits or of five in braces
   (`TestNoEscapedCodePointIsPastUFFFFF`).
