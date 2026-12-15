@@ -43,7 +43,8 @@ if refusal, ok := errors.AsType[*units.SyntaxError](err); ok {
 	fmt.Println(refusal.Reason, refusal.Index, refusal.Length)
 }
 
-// A message that names what it refused quotes it, bounded and escaped.
+// A caller whose own message shows what was refused quotes it itself, bounded and escaped. The
+// refusal holds none of the octets.
 fmt.Println(strconv.QuoteToASCII(units.QuoteBytes(octets)))
 // Output:
 // 3 4
@@ -147,10 +148,10 @@ that state one below 0 run.
   UTF-8, which is three, and `bytes.ToValidUTF8` puts one U+FFFD for a run of bad octets of any
   length. `utf8.Valid` and the place where `utf8.DecodeRune` first gives a width of 1 are exact, and
   the reason and the length of the subpart are the library's own scan of Table 3-7.
-- **A string that is no UTF-8 is read as its octets are.** Awaiting the owner: the hub does not say
-  what `utf8-octets` and the UTF-16 formats answer for such a string. Until it does, the octets of
-  its UTF-8 are its length, `len(s)`, and its UTF-16 units are one for each maximal subpart and
-  each character that is UTF-8. `UTF16LenInString("\xff")` is 1.
+- **A string that is no UTF-8 is read as its octets are.** The owner decided on 2026-12-15 what
+  `utf8-octets` and the UTF-16 formats answer for such a string: the octets of its UTF-8 are its
+  length, `len(s)`, and its UTF-16 units are one for each maximal subpart and each character that
+  is UTF-8. `UTF16LenInString("\xff")` is 1.
 - **The quotation is not `strconv.Quote` or `unicode.IsPrint`.** They escape every unassigned code
   point, and Go's `unicode` tables move with each Go: `strconv.Quote` escapes 959,060 code points
   that the frozen set writes as themselves on Go 1.26, which holds Unicode 15.0, and 948,445 on Go
@@ -254,8 +255,10 @@ across every port at once, from an issue at the hub. The policy is the hub's
 
 ## Origin
 
-Written for the project from the hub's contract and its conformance suite, and from what Go's own
-standard library answers.
+Written for [TSON](https://tson.io) (Typed Schema Object Notation), whose texts are bounded in code
+points and UTF-8 octets. The TSON implementations for Java and TypeScript prepared the family of
+ltr8 libraries, and this port was written from the hub's contract and its conformance suite, and
+from what Go's own standard library answers. It knows nothing of TSON and is useful without it.
 
 ## Licence
 

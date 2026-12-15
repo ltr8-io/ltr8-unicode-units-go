@@ -202,5 +202,5 @@ Each is easy to break silently; the test that holds it is named.
   (`TestThePublicSurface`, `TestTheKindOfEachName`, `TestNoDependency`).
 - **The README's examples are run** (`TestReadmeExamplesAreRun`), and what it says of Go's own reads
   was run (`host_test.go`).
-- **What a Go string that is no UTF-8 answers is the plan's recommendation, and awaits the owner**
+- **What a Go string that is no UTF-8 answers is the owner's decision of 2026-12-15**
   (`TestAStringThatIsNoUTF8`).
