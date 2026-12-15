@@ -182,13 +182,13 @@ that state one below 0 run.
 
 Measured by `go run ./examples/dearest`, which searches each shape of input for the dearest: each
 range of the escape set at both ends, each width of character, runs of each fault, and each width
-with a fault at its end. Each figure is the best of three runs of at least 5 ms, of the dearest
-shape, divided by the octets of the text and not by the octets a call reads. A bound and an index
-are asked near the count of code points, where they read nearly all of the text, and not at a
-quarter of it, which a bound settles without reading. The figures are of an Apple M-series
-machine, and a run varies by a tenth and now and then by more. The program fails where any shape
-it tries is dearer than twice the figure, so that another machine's clock does not fail it. A test
-asserts the allocations, which are exact.
+with a fault at its end. Each figure is, of the dearest shape, the least of 30 samples of at least 2
+ms, divided by the octets of the text and not by the octets a call reads. A bound and an index are
+asked near the count of code points, where they read nearly all of the text, and not at a quarter of
+it, which a bound settles without reading. The figures are of an Apple M-series machine, and a run
+varies by a tenth and now and then by more. The program fails where any shape it tries is dearer
+than twice the figure, so that another machine's clock does not fail it. A test asserts the
+allocations, which are exact.
 
 | Call | Time, at most | Dearest input | Allocates |
 |---|---|---|---|
@@ -198,7 +198,7 @@ asserts the allocations, which are exact.
 | `LongerThanCodePoints`, `ShorterThanCodePoints` | 4 ns an octet | a run of `F5` or `FF`, asked at the count | nothing |
 | `UTF16Index`, `ByteIndex` | 5 and 4 ns an octet | a run of `F5`, asked at the count | nothing |
 | `CodePointIndex` | 4 ns an octet | a run of `F5` or `FF` | nothing |
-| `CodePointIndexOfUTF16` | 10 ns an octet | a run of `FF` | nothing |
+| `CodePointIndexOfUTF16` | 5 ns an octet | a run of `F5` or `FF` | nothing |
 | `Escape` | 30 ns an octet | a run of faults of one or two octets, `F4 90`, `F0 80`, `F5` | one `string` |
 | `Quote` | 2,200 ns a call | any of the escaped: it reads 40 code points and writes at most 365 octets | one `string` |
 | `CodePointName` | 20 ns a call | any | one `string` of 8 bytes |
@@ -207,8 +207,8 @@ Text that is UTF-8 is the cheap case: `Check` is `utf8.Valid`, which reads ASCII
 gigabytes a second, and the counts add a tally of about 5 GB a second. Text that is refused is the
 dear one, since it is read by the host to its first fault and then by the scan, so **a refusal costs
 at most the host's pass to the fault plus the library's scan**, and not the same as an accepted
-text. The scan reads no further than the fault; a test holds that of the scan alone, since the host
-reads ahead of a fault within the text.
+text. The scan reads no further than the fault, and the host's pass no further than four machine
+words past it, which tests hold of each over memory that faults.
 
 Memory is the `string` of `Escape` and nothing else, written in one allocation of the size counted
 first: **at most six octets for each octet read**, at U+0000, one octet written as `\u0000`, and

@@ -5,6 +5,7 @@ package units_test
 import (
 	"fmt"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -103,6 +104,10 @@ var guardTexts = []string{
 	"ab\xe2\x82Acd\xf0\x9f\x98xy\xed\xa0\x80z\xc0\xaf\xf5\x80\x80\x80\xf4\x90\x80\x80tail\xe2\x82",
 	strings.Repeat("\xe0\x80", 60),
 	"ab\x80cdefgh",
+	// A fault early in a long text, and one after a run that the host reads a word at a time.
+	"ab\x80" + strings.Repeat("c", 200),
+	strings.Repeat("a", 25) + "\xff" + strings.Repeat("a", 200),
+	strings.Repeat("\u00e9", 40) + "\xe2\x82" + strings.Repeat("a", 200),
 	"ab\xc0cdefgh",
 	"ab\xc1cdefgh",
 	"ab\xf5cdefgh",
@@ -273,6 +278,29 @@ func TestACheckReadsNoFurtherThanItsFault(t *testing.T) {
 		})
 		if got != want {
 			t.Errorf("Check(%.60q) reads %d octets, want %d", text, got, want)
+		}
+	}
+}
+
+// The public Check asks the host first, and the host reads ahead of a fault: its loop over ASCII
+// reads four words at a time. So Check reads the scan's extent and no more than four words past it,
+// and a refusal never reads the rest of a long text. A Check that read to the end, or asked the
+// host about the whole of the text before the scan, would read it all.
+func TestACheckReadsNoMoreThanFourWordsPastItsFault(t *testing.T) {
+	const word = strconv.IntSize / 8
+	for _, text := range guardTexts {
+		scan := extent(t, text, func(s string, b []byte) string {
+			return fmt.Sprint(units.ScanCheckString(s), units.ScanCheck(b))
+		})
+		got := extent(t, text, func(s string, b []byte) string {
+			return fmt.Sprint(units.CheckString(s), units.Check(b))
+		})
+		if limit := min(len(text), scan+4*word); got < scan || got > limit {
+			t.Errorf("Check(%.60q) reads %d octets, want %d to %d", text, got, scan, limit)
+		}
+		// A text that is UTF-8 is read to its end, by the host.
+		if m := modelOf([]byte(text)); m.first == nil && got != len(text) {
+			t.Errorf("Check(%.60q) of UTF-8 reads %d of %d octets", text, got, len(text))
 		}
 	}
 }

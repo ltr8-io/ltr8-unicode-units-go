@@ -18,7 +18,9 @@ func TestTheHostsPathAndTheScanAnswerAlike(t *testing.T) {
 	var valid, refused int
 	for range 20000 {
 		var text []byte
-		for len(text) < rng.IntN(70) {
+		// The length is drawn once, so that every length to 70 is reached and not the short ones.
+		length := rng.IntN(71)
+		for len(text) < length {
 			text = utf8.AppendRune(text, runes[rng.IntN(len(runes))])
 		}
 		for range rng.IntN(3) {

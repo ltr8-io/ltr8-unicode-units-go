@@ -79,6 +79,13 @@ BREAKS = [
      "\treturn utf16Length(s)\n}", "\treturn utf8.RuneCountInString(s)\n}"),
     ("Check passes what the host does not", "count.go", "\tif utf8.Valid(b) {\n\t\treturn nil\n\t}",
      "\tif utf8.Valid(b) || len(b) > 8 && b[8] == 0xFF {\n\t\treturn nil\n\t}"),
+    ("Check reads the whole of a refused text first", "count.go",
+     "\tif utf8.Valid(b) {\n\t\treturn nil\n\t}\n\treturn check(b)",
+     "\tif utf8.Valid(b) || count(b) < 0 {\n\t\treturn nil\n\t}\n\treturn check(b)"),
+    ("CheckString reads the whole of a refused text first", "count.go",
+     "\tif utf8.ValidString(s) {\n\t\treturn nil\n\t}\n\treturn check(s)",
+     "\tif utf8.ValidString(s) || utf8.RuneCountInString(s) < 0 {\n\t\treturn nil\n\t}\n\treturn check(s)"),
+    ("the answer's buffer is grown an eighth past it", "quote.go", "out.Grow(size)", "out.Grow(size + size/8 + 1)"),
     # The UTF-16 counts.
     ("a sequence of four octets is one unit", "scan.go", "\t\treturn 2\n", "\t\treturn 1\n"),
     ("UTF16Len counts one for each code point", "scan.go", "n += units16(w, reason)",

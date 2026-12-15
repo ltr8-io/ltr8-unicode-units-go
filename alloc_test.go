@@ -86,9 +86,9 @@ func TestARefusedDecodeAllocatesTheErrorAlone(t *testing.T) {
 }
 
 // A quotation, an escape and a name allocate once, at the size they keep, which Go's allocator
-// rounds up to its next size class: a quotation of 33 octets takes 48, and one of 9 takes 16. An
-// escape is at most six octets for each octet read, at U+0000, and a quotation at most 365 octets,
-// whatever the text.
+// rounds up to its size class, and the test holds it to that class exactly: a quotation of 33
+// octets takes 48, and one of 9 takes 16. An escape is at most six octets for each octet read, at
+// U+0000, and a quotation at most 365 octets, whatever the text.
 func TestWhatTheLibraryWritesAllocatesOnceAtItsSize(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -125,9 +125,17 @@ func TestWhatTheLibraryWritesAllocatesOnceAtItsSize(t *testing.T) {
 			}
 			continue
 		}
-		if allocs != 1 || bytes < uint64(tc.out) || bytes > uint64(tc.out+tc.out/4+8) {
-			t.Errorf("%s: %d allocations of %d bytes, want 1 of %d to %d", tc.name, allocs, bytes, tc.out,
-				tc.out+tc.out/4+8)
+		// The bytes are those that Go allocates for a builder grown to exactly the answer's
+		// length: the size class it rounds that up to, and no more, so a buffer grown past the
+		// answer shows.
+		_, class := measure(func() {
+			var b strings.Builder
+			b.Grow(tc.out)
+			sinkInt = b.Cap()
+		})
+		if allocs != 1 || bytes != class || class < uint64(tc.out) {
+			t.Errorf("%s: %d allocations of %d bytes, want 1 of %d, the class of %d", tc.name, allocs, bytes,
+				class, tc.out)
 		}
 	}
 	if allocs, bytes := measure(func() { sinkString, _ = units.CodePointName(0x1F600) }); allocs != 1 || bytes != 8 {

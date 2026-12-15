@@ -4,3 +4,4 @@
 .references/
 *.test
 *.prof
+__pycache__/

@@ -146,8 +146,9 @@ Each is easy to break silently; the test that holds it is named.
 - **A bound reads nothing where the length settles it, and otherwise no more than the code points
   before the one that decides**; an index, a refusal and a quotation read as far as their answer
   needs, and a count reads every octet (`TestAReadReadsNoFurtherThanItsAnswerNeeds`,
-  `TestACheckReadsNoFurtherThanItsFault` (of the scan alone: the host reads ahead of a fault
-  within the text, so `Check` as a whole is not held to it),
+  `TestACheckReadsNoFurtherThanItsFault` (of the scan alone),
+  `TestACheckReadsNoMoreThanFourWordsPastItsFault` (of `Check`, which asks the host first, and the
+  host reads ahead of a fault by four words),
   `TestAQuotationReadsFortyCodePointsAndNoMore`,
   `TestAnIndexOfUTF16UnitsReadsAsFarAsTheCodePointThatHoldsIt`, `TestACountReadsEveryOctet`), by
   memory that faults and not by a clock, with the guard itself held

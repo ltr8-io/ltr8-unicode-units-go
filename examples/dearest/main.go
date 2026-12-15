@@ -3,16 +3,16 @@
 //
 //	go run ./examples/dearest
 //
-// The time is the best of three runs for each shape of input, divided by the octets of the text and
-// not by what a call reads. A bound or an index that stops early reads fewer octets than that, so
-// its figure is a lower one for what it reads; so each is asked at the place where it reads the
-// most, near the count of code points, where it reads nearly all of the text. The shapes are each
-// range of the escape set at both ends, each width of character, runs of each fault, and each
-// width with a fault at its end, where a refusal costs the host's pass and the scan. The dearest
-// shape of each function is printed, and the run fails where any shape is dearer than TWICE the
-// README's figure for that function, so that another machine's clock does not fail it and a shape
-// that is dearer than the README says does. No test reads a clock: this is run by hand, and again
-// before the README's figures change.
+// The time is the least of 30 samples of at least 2 ms for each shape of input, divided by the
+// octets of the text and not by what a call reads. A bound or an index that stops early reads
+// fewer octets than that, so its figure is a lower one for what it reads; so each is asked at
+// the place where it reads the most, near the count of code points, where it reads nearly all of
+// the text. The shapes are each range of the escape set at both ends, each width of character,
+// runs of each fault, and each width with a fault at its end, where a refusal costs the host's
+// pass and the scan. The dearest shape of each function is printed, and the run fails where any
+// shape is dearer than TWICE the README's figure for that function, so that another machine's
+// clock does not fail it and a shape that is dearer than the README says does. No test reads a
+// clock: this is run by hand, and again before the README's figures change.
 package main
 
 import (
@@ -75,17 +75,18 @@ func shapes() map[string][]byte {
 // sink keeps a result that the compiler would otherwise take out.
 var sink int
 
-// measure is the best of several runs of f, in ns a turn.
+// measure is the least of 30 samples of f, each of at least 2 ms, in ns a turn. The least, since a
+// busy machine only ever adds to a time.
 func measure(f func()) float64 {
 	best := 0.0
-	for range 3 {
+	for range 30 {
 		turns := 1
 		for {
 			start := time.Now()
 			for range turns {
 				f()
 			}
-			if elapsed := time.Since(start); elapsed > 5*time.Millisecond {
+			if elapsed := time.Since(start); elapsed > 2*time.Millisecond {
 				ns := float64(elapsed.Nanoseconds()) / float64(turns)
 				if best == 0 || ns < best {
 					best = ns
@@ -102,43 +103,43 @@ func main() {
 	type call struct {
 		name   string
 		perOct bool // Divided by the octets of the text, and not a call.
-		f      func(b []byte, s string, count int)
+		f      func(b []byte, s string, count, u16 int)
 	}
 	calls := []call{
-		{"CodePoints", true, func(b []byte, s string, count int) { sink += units.CodePoints(b) }},
-		{"UTF16Len", true, func(b []byte, s string, count int) { sink += units.UTF16Len(b) }},
-		{"Check", true, func(b []byte, s string, count int) {
+		{"CodePoints", true, func(b []byte, s string, count, u16 int) { sink += units.CodePoints(b) }},
+		{"UTF16Len", true, func(b []byte, s string, count, u16 int) { sink += units.UTF16Len(b) }},
+		{"Check", true, func(b []byte, s string, count, u16 int) {
 			if units.Check(b) != nil {
 				sink++
 			}
 		}},
-		{"LongerThan", true, func(b []byte, s string, count int) {
+		{"LongerThan", true, func(b []byte, s string, count, u16 int) {
 			if units.LongerThanCodePointsBytes(b, int64(count-1)) {
 				sink++
 			}
 		}},
-		{"ShorterThan", true, func(b []byte, s string, count int) {
+		{"ShorterThan", true, func(b []byte, s string, count, u16 int) {
 			if units.ShorterThanCodePointsBytes(b, int64(count)) {
 				sink++
 			}
 		}},
-		{"ByteIndex", true, func(b []byte, s string, count int) { n, _ := units.ByteIndex(b, count); sink += n }},
-		{"CodePointIndex", true, func(b []byte, s string, count int) { n, _ := units.CodePointIndex(b, len(b)-1); sink += n }},
-		{"UTF16Index", true, func(b []byte, s string, count int) { n, _ := units.UTF16Index(s, count); sink += n }},
-		{"CodePointIndexOfUTF16", true, func(b []byte, s string, count int) {
-			n, _ := units.CodePointIndexOfUTF16(s, units.UTF16LenInString(s)-1)
+		{"ByteIndex", true, func(b []byte, s string, count, u16 int) { n, _ := units.ByteIndex(b, count); sink += n }},
+		{"CodePointIndex", true, func(b []byte, s string, count, u16 int) { n, _ := units.CodePointIndex(b, len(b)-1); sink += n }},
+		{"UTF16Index", true, func(b []byte, s string, count, u16 int) { n, _ := units.UTF16Index(s, count); sink += n }},
+		{"CodePointIndexOfUTF16", true, func(b []byte, s string, count, u16 int) {
+			n, _ := units.CodePointIndexOfUTF16(s, u16-1)
 			sink += n
 		}},
-		{"Escape", true, func(b []byte, s string, count int) { sink += len(units.EscapeBytes(b)) }},
-		{"Quote (a call)", false, func(b []byte, s string, count int) { sink += len(units.Quote(s)) }},
+		{"Escape", true, func(b []byte, s string, count, u16 int) { sink += len(units.EscapeBytes(b)) }},
+		{"Quote (a call)", false, func(b []byte, s string, count, u16 int) { sink += len(units.Quote(s)) }},
 	}
 	failed := false
 	all := shapes()
 	for _, c := range calls {
 		worst, worstShape := 0.0, ""
 		for name, text := range all {
-			s, count := string(text), units.CodePoints(text)
-			ns := measure(func() { c.f(text, s, count) })
+			s, count, u16 := string(text), units.CodePoints(text), units.UTF16Len(text)
+			ns := measure(func() { c.f(text, s, count, u16) })
 			if c.perOct {
 				ns /= float64(len(text))
 			}
