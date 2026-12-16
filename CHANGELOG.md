@@ -1,16 +1,19 @@
 # Changelog
 
-What each version of `ltr8.io/unicode-units` changed. The versions are the project's, the same in
-every port.
+What each version of `ltr8.io/unicode-units` changed. Its `MAJOR.MINOR` is the project's, the same
+in every port; its patch is this port's own.
 
 ## Unreleased
 
-- Fixed: a caller's text no longer moves to the heap through the bounds, `ByteIndex`,
-  `ByteIndexInString`, `CodePointIndex`, `CodePointIndexInString`, `Escape`, `EscapeBytes`, `Quote`
-  and `QuoteBytes`. Called from another package, each was inlined into a call of a generic body
-  whose escape facts that package lacks, so a short `string(b)` or an array on the caller's stack
-  cost one allocation a call. Each is now a call, which costs about half a nanosecond, and no text
-  of a caller escapes. The interface is unchanged. Refs ltr8-io/ltr8-unicode-units#31.
+- Fixed: a caller's text no longer moves to the heap through any exported function that takes a
+  text: the bounds, `CodePoints`, `CodePointsInString`, `UTF16Len`, `UTF16LenInString`, `Check`,
+  `CheckString`, `UTF16Index`, `CodePointIndexOfUTF16`, `ByteIndex`, `ByteIndexInString`,
+  `CodePointIndex`, `CodePointIndexInString`, `Escape`, `EscapeBytes`, `Quote` and `QuoteBytes`.
+  Called from another package, each could be inlined into a call of a generic body whose escape
+  facts that package lacks, so a short `string(b)` or an array on the caller's stack cost one
+  allocation a call. Each is now a call, which costs about half a nanosecond, and no text of a
+  caller escapes. This holds in a build with a profile (PGO) as well, which gives a hot call a
+  larger inlining budget. The interface is unchanged. Refs ltr8-io/ltr8-unicode-units#31.
 
 ## 1.0.0 - 2026-12-15
 

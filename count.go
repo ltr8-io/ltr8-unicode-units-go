@@ -9,6 +9,8 @@ import "unicode/utf8"
 //
 // Text that is UTF-8 is counted by the host's verdict and a count of its continuation octets;
 // text that is not is read again by the library's own scan of Table 3-7.
+//
+//go:noinline
 func CodePointsInString(s string) int {
 	if utf8.ValidString(s) {
 		return wellFormedCount(s)
@@ -18,6 +20,8 @@ func CodePointsInString(s string) int {
 
 // CodePoints is the code points in the text that the UTF-8 octets b decode to, each maximal
 // subpart of octets that are no UTF-8 one.
+//
+//go:noinline
 func CodePoints(b []byte) int {
 	if utf8.Valid(b) {
 		return wellFormedCount(b)
@@ -27,6 +31,8 @@ func CodePoints(b []byte) int {
 
 // UTF16Len is the UTF-16 units in the text that the UTF-8 octets b decode to: two for a sequence
 // of four octets, and one for every other sequence and each maximal subpart.
+//
+//go:noinline
 func UTF16Len(b []byte) int {
 	if utf8.Valid(b) {
 		return wellFormedUnits(b)
@@ -36,6 +42,8 @@ func UTF16Len(b []byte) int {
 
 // UTF16LenInString is the UTF-16 units in the text s, as UTF16Len counts them in octets: a string
 // that holds octets that are no UTF-8 counts one for each maximal subpart.
+//
+//go:noinline
 func UTF16LenInString(s string) int {
 	if utf8.ValidString(s) {
 		return wellFormedUnits(s)
@@ -73,6 +81,8 @@ func ShorterThanCodePointsBytes(b []byte, min int64) bool { return shorter(b, mi
 // that is refused, which holds its reason, its index and the length of its maximal subpart. The
 // host's utf8.Valid judges first, and the library's own scan finds the reason and the place of a
 // refusal, so a refusal costs the host's pass to the fault and the scan to it.
+//
+//go:noinline
 func Check(b []byte) error {
 	if utf8.Valid(b) {
 		return nil
@@ -81,6 +91,8 @@ func Check(b []byte) error {
 }
 
 // CheckString is Check of the octets of s.
+//
+//go:noinline
 func CheckString(s string) error {
 	if utf8.ValidString(s) {
 		return nil

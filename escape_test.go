@@ -15,7 +15,7 @@ var sinkStr string
 // What a caller holds, as a variable and not a constant, so that each read below makes its own
 // string(b) or its own buffer.
 var (
-	callersText = []byte("abé€\U0001F600cdefgh")           // 17 octets and 10 code points.
+	callersText = []byte("abé€\U0001F600cdefgh")           // 17 octets and 11 code points.
 	callersBad  = []byte("ab\xe2\x82cdefghijklmnopqrstuv") // 24 octets, and no UTF-8.
 )
 
@@ -23,15 +23,16 @@ var (
 // keeps it, and one that holds the octets in an array of its own has them there. A call that leaks
 // its argument moves them to the heap, one allocation a read. The bounds are asked of a text
 // between the limit and four times it, which they read, since a bound that the length settles reads
-// nothing. The calls are made from this package and not the library's, so that a wrapper is inlined
-// across the boundary, which is where the leak was.
+// nothing. The escape itself does not depend on a read, only on the shape of the call. The calls
+// are made from this package and not the library's, so that a wrapper is inlined across the
+// boundary, which is where the leak was.
 func TestACallersTextStaysWhereItIs(t *testing.T) {
 	good, bad := callersText, callersBad
 	for name, f := range map[string]func(){
 		"LongerThanCodePoints":    func() { sinkBool = units.LongerThanCodePoints(string(good), 8) },
 		"ShorterThanCodePoints":   func() { sinkBool = units.ShorterThanCodePoints(string(good), 12) },
 		"LongerThan, not UTF-8":   func() { sinkBool = units.LongerThanCodePoints(string(bad), 8) },
-		"ShorterThan, not UTF-8":  func() { sinkBool = units.ShorterThanCodePoints(string(bad), 28) },
+		"ShorterThan, not UTF-8":  func() { sinkBool = units.ShorterThanCodePoints(string(bad), 20) },
 		"CodePointsInString":      func() { sinkInt = units.CodePointsInString(string(good)) },
 		"CodePointsInString, bad": func() { sinkInt = units.CodePointsInString(string(bad)) },
 		"UTF16LenInString":        func() { sinkInt = units.UTF16LenInString(string(good)) },

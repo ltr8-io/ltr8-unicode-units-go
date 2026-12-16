@@ -220,9 +220,10 @@ quotation of 33 octets takes 48, and one of 9 takes 16. A quotation is at most 3
 
 A call allocates nothing of a caller's text and holds it nowhere: a caller's short `string(b)`, or
 an array of its own, stays on its stack through every call of the library, from another package as
-well (`TestACallersTextStaysWhereItIs`). Each exported function that is one call of a generic body
-is not inlined, so that it does not take the caller's text to the heap. It costs one call, about
-half a nanosecond, measured on a text of 8 octets and none that shows on a text of 1,000.
+well (`TestACallersTextStaysWhereItIs`). Each exported function that takes a text is not inlined, so
+that it does not take the caller's text to the heap, in a build with a profile (PGO) as well. It
+costs one call, about half a nanosecond, measured on a text of 8 octets and none that shows on a
+text of 1,000.
 
 ## Building
 

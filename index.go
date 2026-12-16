@@ -4,6 +4,8 @@ package units
 // the end of s where cp is its length: the units of the cp code points before it. A string that
 // holds octets that are no UTF-8 counts each maximal subpart one code point, of one unit. A cp
 // below 0 or past the end is refused with ErrOutOfRange. It reads the first cp code points.
+//
+//go:noinline
 func UTF16Index(s string, cp int) (int, error) {
 	if cp < 0 {
 		return 0, ErrOutOfRange
@@ -24,6 +26,8 @@ func UTF16Index(s string, cp int) (int, error) {
 // of the end of s where i is its length in units. An index between the halves of a pair, which a
 // UTF-16 index may name, answers the pair's code point. An i below 0 or past the end is refused
 // with ErrOutOfRange.
+//
+//go:noinline
 func CodePointIndexOfUTF16(s string, i int) (int, error) {
 	if i < 0 {
 		return 0, ErrOutOfRange
