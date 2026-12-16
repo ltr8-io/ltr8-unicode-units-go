@@ -21,7 +21,7 @@ import units "ltr8.io/unicode-units"
 ```
 
 ```
-go get ltr8.io/unicode-units@v1.0.0
+go get ltr8.io/unicode-units@v1.0.1
 ```
 
 ## A first look

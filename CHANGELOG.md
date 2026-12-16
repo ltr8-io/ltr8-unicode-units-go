@@ -3,7 +3,7 @@
 What each version of `ltr8.io/unicode-units` changed. Its `MAJOR.MINOR` is the project's, the same
 in every port; its patch is this port's own.
 
-## Unreleased
+## 1.0.1 - 2026-12-16
 
 - Fixed: a caller's text no longer moves to the heap through any exported function that takes a
   text: the bounds, `CodePoints`, `CodePointsInString`, `UTF16Len`, `UTF16LenInString`, `Check`,
