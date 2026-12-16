@@ -37,9 +37,9 @@ Rules that are the project's:
 - **A change starts from an issue at the hub**, which a commit and a pull request name as
   `Refs ltr8-io/ltr8-unicode-units#N` and never close. No pull request is taken from outside the
   project (`CONTRIBUTING.md`).
-- **There is no version in any file.** The version of a Go module is its tag, which is the
-  project's, the same in every port. The owner agreed 1.0.0 on 2026-12-15, and its tag `v1.0.0` is
-  made only on the owner's word.
+- **There is no version in any file.** The version of a Go module is its tag. Its `MAJOR.MINOR` is
+  the project's, the same in every port, and the patch is this port's own. The owner agreed 1.0.0 on
+  2026-12-15, and its tag `v1.0.0` is made only on the owner's word.
 - **No runtime dependency.** Every other ltr8 library comes to depend on this one.
 
 ## Build
