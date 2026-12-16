@@ -197,13 +197,14 @@ Each is easy to break silently; the test that holds it is named.
   caller can assign it and make `errors.Is` false for the rest of the program
   (`TestErrOutOfRangeIsAConstantEveryRefusalAnswers`).
 - **A caller's text stays on its caller's stack through every call**: a short `string(b)` and an
-  array of its own cost no allocation, from another package as well. A wrapper that is one call of a
-  generic body is marked `//go:noinline`, since inlined across a package it takes the text to the
-  heap (`TestACallersTextStaysWhereItIs`, `TestAQuotationKeepsNoneOfACallersText`). The string forms
-  of more than one call (`CodePointsInString` and the others) are generic bodies as well, kept from
-  inlining only by the inliner's budget, and the escape test guards them too. A new exported
-  wrapper of the kind is added to both, and `go build -gcflags=-m` of a caller says `does not
-  escape`.
+  array of its own cost no allocation, from another package as well. Every exported function that
+  takes a text (a `string` or a `[]byte`) is marked `//go:noinline`, since inlined across a package
+  it takes the text to the heap, and a build with a profile (PGO) inlines what the compiler leaves
+  alone without one. The mark is held in the source
+  (`TestEveryExportedFunctionThatTakesATextIsNotInlined`) and by allocations
+  (`TestACallersTextStaysWhereItIs`, `TestAQuotationKeepsNoneOfACallersText`). A new exported
+  function of the kind is marked and added to the allocation tests, and `go build -gcflags=-m` of a
+  caller says `does not escape`.
 - **No escaped code point is past U+FFFFF**, so an escape is of four digits or of five in braces
   (`TestNoEscapedCodePointIsPastUFFFFF`).
 - **No value that a caller can reach is shared and changes**: the many goroutines of
