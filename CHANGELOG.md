@@ -11,7 +11,7 @@ in every port; its patch is this port's own.
   `CodePointIndex`, `CodePointIndexInString`, `Escape`, `EscapeBytes`, `Quote` and `QuoteBytes`.
   Called from another package, each could be inlined into a call of a generic body whose escape
   facts that package lacks, so a short `string(b)` or an array on the caller's stack cost one
-  allocation a call. Each is now a call, which costs about half a nanosecond, and no text of a
+  allocation a call. Each is now a call, which costs up to about half a nanosecond, and no text of a
   caller escapes. This holds in a build with a profile (PGO) as well, which gives a hot call a
   larger inlining budget. The interface is unchanged. Refs ltr8-io/ltr8-unicode-units#31.
 
