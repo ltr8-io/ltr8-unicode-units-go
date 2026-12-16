@@ -3,6 +3,15 @@
 What each version of `ltr8.io/unicode-units` changed. The versions are the project's, the same in
 every port.
 
+## Unreleased
+
+- Fixed: a caller's text no longer moves to the heap through the bounds, `ByteIndex`,
+  `ByteIndexInString`, `CodePointIndex`, `CodePointIndexInString`, `Escape`, `EscapeBytes`, `Quote`
+  and `QuoteBytes`. Called from another package, each was inlined into a call of a generic body
+  whose escape facts that package lacks, so a short `string(b)` or an array on the caller's stack
+  cost one allocation a call. Each is now a call, which costs about half a nanosecond, and no text
+  of a caller escapes. The interface is unchanged. Refs ltr8-io/ltr8-unicode-units#31.
+
 ## 1.0.0 - 2026-12-15
 
 The first release.

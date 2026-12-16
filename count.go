@@ -47,18 +47,26 @@ func UTF16LenInString(s string) int {
 // CodePointsInString counts them. A max below 0 is answered, and every text is longer. It reads
 // no octet where the length of s settles the answer, and otherwise no more than the first max code
 // points.
+//
+//go:noinline
 func LongerThanCodePoints(s string, max int64) bool { return longer(s, max) }
 
 // LongerThanCodePointsBytes is LongerThanCodePoints of the text that the UTF-8 octets b decode to.
+//
+//go:noinline
 func LongerThanCodePointsBytes(b []byte, max int64) bool { return longer(b, max) }
 
 // ShorterThanCodePoints is whether the text s holds fewer than min code points. A min below 0 is
 // answered, and no text is shorter. It reads no octet where the length of s settles the answer,
 // and otherwise no more than the first min code points.
+//
+//go:noinline
 func ShorterThanCodePoints(s string, min int64) bool { return shorter(s, min) }
 
 // ShorterThanCodePointsBytes is ShorterThanCodePoints of the text that the UTF-8 octets b decode
 // to.
+//
+//go:noinline
 func ShorterThanCodePointsBytes(b []byte, min int64) bool { return shorter(b, min) }
 
 // Check is nil where the octets b are UTF-8, and otherwise the *SyntaxError of the first sequence
