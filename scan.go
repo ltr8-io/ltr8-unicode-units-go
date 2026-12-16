@@ -2,6 +2,12 @@ package units
 
 import "math/bits"
 
+// Each exported function that is one call of a generic body is marked //go:noinline. Inlined into
+// another package it becomes a call of the body's shape, whose escape facts that package does not
+// have, so it takes the text to leak: a caller's string(b) of a short text then moves from its
+// stack to the heap, one allocation a call. Unmarked, the call is a bound's whole cost; marked, a
+// call of the wrapper and the same body, which TestACallersTextStaysWhereItIs holds.
+
 // octets is what the library reads: a string or a slice of bytes, which hold the same octets.
 type octets interface{ ~string | ~[]byte }
 

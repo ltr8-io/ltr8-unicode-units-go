@@ -196,6 +196,12 @@ Each is easy to break silently; the test that holds it is named.
   the caller's (`TestWhatTheLibraryReturnsIsNotTheCallers`). `ErrOutOfRange` is a constant, so no
   caller can assign it and make `errors.Is` false for the rest of the program
   (`TestErrOutOfRangeIsAConstantEveryRefusalAnswers`).
+- **A caller's text stays on its caller's stack through every call**: a short `string(b)` and an
+  array of its own cost no allocation, from another package as well. A wrapper that is one call of a
+  generic body is marked `//go:noinline`, since inlined across a package it takes the text to the
+  heap (`TestACallersTextStaysWhereItIs`, `TestAQuotationKeepsNoneOfACallersText`). A new exported
+  wrapper of the kind is added to both, and `go build -gcflags=-m` of a caller says `does not
+  escape`.
 - **No escaped code point is past U+FFFFF**, so an escape is of four digits or of five in braces
   (`TestNoEscapedCodePointIsPastUFFFFF`).
 - **No value that a caller can reach is shared and changes**: the many goroutines of

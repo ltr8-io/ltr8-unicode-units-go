@@ -80,16 +80,24 @@ func codePointIndex[S octets](s S, i int) (int, error) {
 // UTF-8 octets b decode to, or of their end where cp is the number of code points, each maximal
 // subpart of octets that are no UTF-8 counting one. A cp below 0 or past the end is refused with
 // ErrOutOfRange. It reads the first cp code points.
+//
+//go:noinline
 func ByteIndex(b []byte, cp int) (int, error) { return byteIndex(b, cp) }
 
 // ByteIndexInString is ByteIndex of the octets of s.
+//
+//go:noinline
 func ByteIndexInString(s string, cp int) (int, error) { return byteIndex(s, cp) }
 
 // CodePointIndex is the code-point index of the octet at i of the UTF-8 octets b, or of their end
 // where i is their length. An index inside a sequence, or inside a maximal subpart of octets that
 // are no UTF-8, answers the start of that sequence or subpart. An i below 0 or past the end is
 // refused with ErrOutOfRange.
+//
+//go:noinline
 func CodePointIndex(b []byte, i int) (int, error) { return codePointIndex(b, i) }
 
 // CodePointIndexInString is CodePointIndex of the octets of s.
+//
+//go:noinline
 func CodePointIndexInString(s string, i int) (int, error) { return codePointIndex(s, i) }

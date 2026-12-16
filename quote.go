@@ -114,18 +114,26 @@ func write[S octets](s S, limit int, quote bool) string {
 // code point written as itself, or as \uXXXX, or as \u{X} beyond U+FFFF, by the set that the hub
 // freezes, the controls, the quote and the backslash and the invisible characters among them.
 // Where s holds octets that are no UTF-8, each maximal subpart is one U+FFFD, written as itself.
+//
+//go:noinline
 func Escape(s string) string { return write(s, -1, false) }
 
 // EscapeBytes is Escape of the text that the UTF-8 octets b decode to.
+//
+//go:noinline
 func EscapeBytes(b []byte) string { return write(b, -1, false) }
 
 // Quote is the quotation of a text for a caller's message: a double quote, the escapes of the
 // first 40 code points of s, three dots where more follow, and a double quote. It reads no more of
 // s than those 40 code points, so that a message quotes a text of any length at a cost that does
 // not depend on it.
+//
+//go:noinline
 func Quote(s string) string { return write(s, quoted, true) }
 
 // QuoteBytes is Quote of the text that the UTF-8 octets b decode to.
+//
+//go:noinline
 func QuoteBytes(b []byte) string { return write(b, quoted, true) }
 
 // CodePointName is the name that the Unicode Standard writes a code point by: U+ and its
