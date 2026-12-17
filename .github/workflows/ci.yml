@@ -26,9 +26,6 @@ jobs:
     env:
       # The Go that is tested is the one installed, and never one that Go fetches for itself.
       GOTOOLCHAIN: local
-      # Nothing of this module is asked of the module proxy or the checksum database until its
-      # first release, which Go would otherwise keep for good.
-      GOPRIVATE: github.com/ltr8-io/*,ltr8.io/*
     steps:
       - uses: actions/checkout@v7
 
