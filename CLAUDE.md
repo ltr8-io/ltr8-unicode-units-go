@@ -60,13 +60,10 @@ GOARCH=386 go test ./...    # an int of 32 bits; x86 only, so in CI and not on a
 
 CI runs the job on Go 1.26.0, the oldest `go.mod` admits, and on the newest 1.27.
 `GOTOOLCHAIN=local` holds Go to the one installed. A toolchain is named in the environment to run
-another: `GOTOOLCHAIN=go1.26.0 go test ./...`. **`GOPRIVATE=github.com/ltr8-io/*,ltr8.io/*` is set
-in CI and on a desk until the first release**, and nobody asks `proxy.golang.org`,
-`sum.golang.org` or `pkg.go.dev` about any ltr8 module: Go keeps for good what it is asked for. The
-suite is pinned by its commit in `scripts/fetch-references.sh`, and moving it is a change like any
-other. **A suite that is not fetched fails the tests**, and is never skipped.
-`LTR8_HUB_UNICODE_UNITS` names another checkout of the hub, so that the port is tested on a change
-to the suite before the pin moves.
+another: `GOTOOLCHAIN=go1.26.0 go test ./...`. The suite is pinned by its commit in
+`scripts/fetch-references.sh`, and moving it is a change like any other. **A suite that is not
+fetched fails the tests**, and is never skipped. `LTR8_HUB_UNICODE_UNITS` names another checkout of
+the hub, so that the port is tested on a change to the suite before the pin moves.
 
 `go test -race` is run, since no value is shared with a caller and the test of many goroutines is
 held to it. The allocation test is of the build without the race detector, which changes what the
@@ -104,7 +101,7 @@ the merge commit of the change that gave the changelog its version and day and t
 that nothing is released (`release/1.0.0`), once CI is green for that commit, matched by SHA. It is
 made on the owner's word, and pushing it is the owner's own act. A tag is never moved or used
 again. After it, the proxy is asked once, `GOPROXY=proxy.golang.org go list -m
-ltr8.io/unicode-units@v1.0.0`. `GOPRIVATE` stays in CI and here until the setup notes take it out.
+ltr8.io/unicode-units@v1.0.0`.
 `docs/port-setup.md` of ltr8-io-standards, under Go, Release, lists the rest.
 
 ## Conventions
