@@ -5,7 +5,7 @@ also quotes text, for a caller's message, with one frozen set of escapes.
 
 It is the Go port of the ltr8-unicode-units project, one library in several languages, whose hub is
 [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). This port's page is
-https://ltr8.io/unicode-units/go/.
+https://ltr8.io/unicode-units/go.
 
 The library holds no Unicode data that changes between versions, so it answers alike on every Go
 and moves to no new version of Unicode. It depends on nothing outside Go's standard library, and
@@ -249,7 +249,7 @@ each.
 This repository is the Go port of the ltr8-unicode-units project, whose hub is
 [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The ports agree on
 `MAJOR.MINOR`, and the patch is each port's own. This port's page is
-https://ltr8.io/unicode-units/go/.
+https://ltr8.io/unicode-units/go.
 
 A problem with this library is reported at the hub's
 [issues](https://github.com/ltr8-io/ltr8-unicode-units/issues); this repository takes no issues.
