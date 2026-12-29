@@ -3,6 +3,11 @@
 What each version of `ltr8.io/unicode-units` changed. Its `MAJOR.MINOR` is the project's, the same
 in every port; its patch is this port's own.
 
+## Unreleased
+
+- The hub's suite is asked by the shared reader of case format version 3, in `hubsuite/`, of tests
+  alone; the library is unchanged. Refs ltr8-io/ltr8-io-standards#99.
+
 ## 1.0.1 - 2026-12-16
 
 - Fixed: a caller's text no longer moves to the heap through any exported function that takes a
