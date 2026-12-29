@@ -5,9 +5,9 @@ package hubsuite_test
 //
 // The library is functions of the package over a text and its octets, and no format: no format
 // has a factory, a standard, a write or a caller's refusal. A function of a string is a read the
-// reader asks of every case of its format; the reader names a read's form of octets by the read's
-// name and Bytes, so a function of octets named otherwise (CodePoints beside CodePointsInString)
-// is asked by the format's More, through the Asker, of the same case.
+// reader asks of every case of its format, and its function of octets is the read's form of
+// octets, named in Named where its name is not the read's and Bytes (CodePoints beside
+// CodePointsInString), so that it is asked and held as the read is.
 
 import (
 	"errors"
@@ -94,89 +94,6 @@ func unitsLimit(name string) func(map[string]any) []any {
 	return func(o map[string]any) []any { n, _ := o[name].(int64); return []any{n} }
 }
 
-// unitsOctetsOf is the octets a function of octets is asked of: a case's octets, or its input's
-// UTF-8, in an array of their own.
-func unitsOctetsOf(c *Case) []byte {
-	if c.HasOctets {
-		return append([]byte(nil), c.Octets...)
-	}
-	return []byte(c.Text())
-}
-
-// unitsOctetIndex is a refusal's index of a case in octets: a case of octets states it so, and a
-// case of a text in code points of it.
-func unitsOctetIndex(c *Case, at int) int {
-	if c.HasOctets {
-		return at
-	}
-	return len(string(c.Input[:min(at, len(c.Input))]))
-}
-
-// An unitsOctets is a function of octets that the reader's reads do not name: the function, the
-// arguments after the octets that the case's options make, whether it refuses by its error, and
-// the answer of its results as the case states it, with what accepted asks of it.
-type unitsOctets struct {
-	fn       any
-	args     func(options map[string]any) []any
-	raising  bool
-	answer   func(v any, _ *Calls) (any, error)
-	expected func(accepted any, text string) any
-}
-
-// more asks the function of octets through the Asker, beside the reader's read of the string, and
-// holds its answer to the case: the answer the case states, or its refusal by the reason and the
-// index in octets, or OUT_OF_RANGE with none. The reader's holds of what a refusal holds are of the
-// read of the string, whose refusal is of the same scan.
-func (u unitsOctets) more(c *Case, ask *Asker) []string {
-	name := qualifiedName(u.fn)
-	args := []any{unitsOctetsOf(c)}
-	if u.args != nil {
-		args = append(args, u.args(c.Options)...)
-	}
-	got, err := ask.Call(u.fn, args...)
-	if err != nil {
-		return []string{name + ": " + err.Error()}
-	}
-	var refused error
-	if u.raising {
-		refused, _ = got[len(got)-1].(error)
-	}
-	if c.Refused != nil {
-		if refused == nil {
-			return []string{fmt.Sprintf("%s answered %s, expected refused", name, shown(got[0]))}
-		}
-		r, ok := unitsRefusal(refused)
-		if !ok {
-			return []string{fmt.Sprintf("%s refused with a %T, no refusal of the library", name, refused)}
-		}
-		want := noIndex
-		if n, ok := c.Refused["index"].(int64); ok {
-			want = unitsOctetIndex(c, int(n))
-		}
-		if r.Kind != KindSyntax || r.Name != c.Refused["reason"] || r.Index != want {
-			return []string{fmt.Sprintf("%s refused for %s %s at %d, expected %v at %d", name, r.Kind, r.Name, r.Index, c.Refused["reason"], want)}
-		}
-		return nil
-	}
-	if refused != nil {
-		return []string{fmt.Sprintf("%s refused for %v, expected accepted", name, refused)}
-	}
-	answer, err := u.answer(got[0], nil)
-	if err != nil {
-		return []string{fmt.Sprintf("%s answered what is no answer of the case: %v", name, err)}
-	}
-	want := c.Accepted
-	if u.expected != nil {
-		want = u.expected(c.Accepted, string(unitsOctetsOf(c)))
-	}
-	if !sameJSON(answer, want) {
-		return []string{fmt.Sprintf("%s answered %s, expected %s", name, shown(answer), shown(want))}
-	}
-	return nil
-}
-
-func (u unitsOctets) required(*Case) []string { return []string{qualifiedName(u.fn)} }
-
 // unitsRefusal reads the library's two refusals: octets that are no UTF-8, by their reason and the
 // octet their sequence begins at, and OUT_OF_RANGE, which names no position.
 func unitsRefusal(err error) (PortRefusal, bool) {
@@ -203,7 +120,7 @@ var unitsOutOfRange = map[string]bool{"OUT_OF_RANGE": false}
 
 // unitsFormat is a format of the library: what the README lists of it, the reads of a string the
 // reader asks, and the function of octets the format's More asks.
-func unitsFormat(listing Listing, reads []Read, octets *unitsOctets) *FormatAdapter {
+func unitsFormat(listing Listing, reads []Read) *FormatAdapter {
 	fa := &FormatAdapter{
 		Listing:      listing,
 		Reads:        reads,
@@ -220,9 +137,6 @@ func unitsFormat(listing Listing, reads []Read, octets *unitsOctets) *FormatAdap
 		} else if len(listing.Reasons) > 0 {
 			fa.RefusalTypes = map[Kind]reflect.Type{KindSyntax: unitsSyntaxType}
 		}
-	}
-	if octets != nil {
-		fa.More, fa.MoreRequired = octets.more, octets.required
 	}
 	return fa
 }
@@ -257,49 +171,48 @@ func unitsFormats() map[string]*FormatAdapter {
 	raising := func(name string, fn any) []Read {
 		return []Read{{Name: name, Func: [3]any{fn}, Kind: Raising, Options: unitsIndexOption, Answer: unitsInt}}
 	}
-	count := &unitsOctets{fn: units.CodePoints, answer: unitsInt}
+	// paired is a read of a string whose function of octets is named otherwise (Named).
+	paired := func(r Read, octets any, octetsName string) []Read {
+		r.Func[FormBytes], r.Named[FormBytes], r.BytesAlone = octets, octetsName, true
+		return []Read{r}
+	}
 	return map[string]*FormatAdapter{
 		"code-points": unitsFormat(unitsListing(unitsIsInt, nil, nil),
-			[]Read{plain("CodePointsInString", units.CodePointsInString, unitsInt)}, count),
+			paired(plain("CodePointsInString", units.CodePointsInString, unitsInt), units.CodePoints, "CodePoints")),
 		"utf16-units": unitsFormat(unitsListing(unitsIsInt, nil, nil),
-			[]Read{plain("UTF16LenInString", units.UTF16LenInString, unitsInt)},
-			&unitsOctets{fn: units.UTF16Len, answer: unitsInt}),
+			paired(plain("UTF16LenInString", units.UTF16LenInString, unitsInt), units.UTF16Len, "UTF16Len")),
 		"utf8-octets": unitsFormat(unitsListing(unitsIsInt, nil, nil),
-			[]Read{plain("unitsLen", unitsLen, unitsInt)}, nil),
+			[]Read{plain("unitsLen", unitsLen, unitsInt)}),
 		"code-points-more-than": unitsFormat(unitsListing(unitsIsBool, map[string]Shape{"max": unitsIsInt}, nil),
-			bound("LongerThanCodePoints", units.LongerThanCodePoints, units.LongerThanCodePointsBytes, "max"), nil),
+			bound("LongerThanCodePoints", units.LongerThanCodePoints, units.LongerThanCodePointsBytes, "max")),
 		"code-points-fewer-than": unitsFormat(unitsListing(unitsIsBool, map[string]Shape{"min": unitsIsInt}, nil),
-			bound("ShorterThanCodePoints", units.ShorterThanCodePoints, units.ShorterThanCodePointsBytes, "min"), nil),
+			bound("ShorterThanCodePoints", units.ShorterThanCodePoints, units.ShorterThanCodePointsBytes, "min")),
 		"utf8-octets-more-than": unitsFormat(unitsListing(unitsIsBool, map[string]Shape{"max": unitsIsInt}, nil),
-			bound("unitsLenMoreThan", unitsLenMoreThan, nil, "max"), nil),
+			bound("unitsLenMoreThan", unitsLenMoreThan, nil, "max")),
 		"utf8-octets-fewer-than": unitsFormat(unitsListing(unitsIsBool, map[string]Shape{"min": unitsIsInt}, nil),
-			bound("unitsLenFewerThan", unitsLenFewerThan, nil, "min"), nil),
-		"first-lone-surrogate": unitsFormat(unitsListing(unitsIsFound, nil, nil), nil, nil),
+			bound("unitsLenFewerThan", unitsLenFewerThan, nil, "min")),
+		"first-lone-surrogate": unitsFormat(unitsListing(unitsIsFound, nil, nil), nil),
 		"utf8-text": unitsFormat(unitsListing(unitsIsText, nil, unitsNoUTF8),
-			[]Read{{Name: "CheckString", Func: [3]any{units.CheckString}, Kind: Raising, Answer: unitsChecked, Expected: unitsTheText}},
-			&unitsOctets{fn: units.Check, raising: true, answer: unitsChecked, expected: unitsTheText}),
+			paired(Read{Name: "CheckString", Func: [3]any{units.CheckString}, Kind: Raising, Answer: unitsChecked, Expected: unitsTheText}, units.Check, "Check")),
 		"utf8-maximal-subpart": unitsFormat(unitsListing(unitsIsInt, nil, nil),
-			[]Read{plain("CheckString", units.CheckString, unitsSubpart)},
-			&unitsOctets{fn: units.Check, answer: unitsSubpart}),
+			paired(plain("CheckString", units.CheckString, unitsSubpart), units.Check, "Check")),
 		"quotation": unitsFormat(unitsListing(unitsIsText, nil, nil),
-			[]Read{{Name: "Quote", Func: [3]any{units.Quote, nil, units.QuoteBytes}, BytesAlone: true, Kind: Plain, Answer: unitsSame}}, nil),
+			[]Read{{Name: "Quote", Func: [3]any{units.Quote, nil, units.QuoteBytes}, BytesAlone: true, Kind: Plain, Answer: unitsSame}}),
 		"escape": unitsFormat(unitsListing(unitsIsText, nil, nil),
-			[]Read{{Name: "Escape", Func: [3]any{units.Escape, nil, units.EscapeBytes}, BytesAlone: true, Kind: Plain, Answer: unitsSame}}, nil),
+			[]Read{{Name: "Escape", Func: [3]any{units.Escape, nil, units.EscapeBytes}, BytesAlone: true, Kind: Plain, Answer: unitsSame}}),
 		"utf16-index-of-code-point": unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange),
-			raising("UTF16Index", units.UTF16Index), nil),
+			raising("UTF16Index", units.UTF16Index)),
 		"code-point-index-of-utf16": unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange),
-			raising("CodePointIndexOfUTF16", units.CodePointIndexOfUTF16), nil),
+			raising("CodePointIndexOfUTF16", units.CodePointIndexOfUTF16)),
 		"octet-index-of-code-point": unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange),
-			raising("ByteIndexInString", units.ByteIndexInString),
-			&unitsOctets{fn: units.ByteIndex, args: unitsIndexOption, raising: true, answer: unitsInt}),
+			paired(raising("ByteIndexInString", units.ByteIndexInString)[0], units.ByteIndex, "ByteIndex")),
 		"code-point-index-of-octet": unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange),
-			raising("CodePointIndexInString", units.CodePointIndexInString),
-			&unitsOctets{fn: units.CodePointIndex, args: unitsIndexOption, raising: true, answer: unitsInt}),
+			paired(raising("CodePointIndexInString", units.CodePointIndexInString)[0], units.CodePointIndex, "CodePointIndex")),
 		"code-point-name":           unitsName(),
-		"code-point-at":             unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil, nil),
-		"code-point-before":         unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil, nil),
-		"next-code-point-index":     unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil, nil),
-		"previous-code-point-index": unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil, nil),
+		"code-point-at":             unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil),
+		"code-point-before":         unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil),
+		"next-code-point-index":     unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil),
+		"previous-code-point-index": unitsFormat(unitsListing(unitsIsInt, index, unitsOutOfRange), nil),
 	}
 }
 
@@ -308,7 +221,7 @@ func unitsFormats() map[string]*FormatAdapter {
 func unitsName() *FormatAdapter {
 	l := unitsListing(unitsIsText, map[string]Shape{"code_point": unitsIsInt}, unitsOutOfRange)
 	l.NoText = true
-	fa := unitsFormat(l, nil, nil)
+	fa := unitsFormat(l, nil)
 	fa.More = func(c *Case, ask *Asker) []string {
 		n, _ := c.Options["code_point"].(int64)
 		got, err := ask.Call(units.CodePointName, rune(n))
@@ -380,15 +293,15 @@ var unitsCounts = Counts{
 	Run:     8542,
 	Skipped: map[string]int{"first_lone_surrogate": 243, capLone: 2342, "utf16_steps": 1552},
 	Asked: map[string]int{
-		"ByteIndex":                         272,
+		"ByteIndex(whole)":                  272,
 		"ByteIndexInString(a string)":       272,
-		"Check":                             2516,
+		"Check(whole)":                      2516,
 		"CheckString(a string)":             2516,
-		"CodePointIndex":                    433,
+		"CodePointIndex(whole)":             433,
 		"CodePointIndexInString(a string)":  433,
 		"CodePointIndexOfUTF16(a string)":   124,
 		"CodePointName":                     33,
-		"CodePoints":                        1297,
+		"CodePoints(whole)":                 1297,
 		"CodePointsInString(a string)":      1297,
 		"Escape(a string)":                  234,
 		"EscapeBytes(whole)":                234,
@@ -399,9 +312,9 @@ var unitsCounts = Counts{
 		"ShorterThanCodePoints(a string)":   608,
 		"ShorterThanCodePointsBytes(whole)": 608,
 		"UTF16Index(a string)":              105,
-		"UTF16Len":                          1298,
+		"UTF16Len(whole)":                   1298,
 		"UTF16LenInString(a string)":        1298,
-		"by the package":                    10210,
+		"by the package":                    16026,
 		"unitsLen(a string)":                103,
 		"unitsLenFewerThan(a string)":       330,
 		"unitsLenMoreThan(a string)":        330,
