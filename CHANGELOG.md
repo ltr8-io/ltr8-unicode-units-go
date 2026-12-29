@@ -5,8 +5,9 @@ in every port; its patch is this port's own.
 
 ## Unreleased
 
-- The hub's suite is asked by the shared reader of case format version 3, in `hubsuite/`, of tests
-  alone; the library is unchanged. Refs ltr8-io/ltr8-io-standards#99.
+- The hub's suite is asked by the shared reader of version 3 of the case format, in `hubsuite/`, of
+  tests alone, and each function of octets is the form of octets of its read; the library is
+  unchanged. Version 3 of the case format is ltr8-io/ltr8-io-standards#102.
 
 ## 1.0.1 - 2026-12-16
 

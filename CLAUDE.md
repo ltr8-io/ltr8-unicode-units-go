@@ -140,19 +140,19 @@ Each is easy to break silently; the test that holds it is named.
   run at the pin, each entry point's questions exactly. Every other file of `hubsuite/` is the same
   in every Go port of the family, and names no library (`TestTheSharedFilesNameNoLibrary`). The
   library has no format: each function of a string is a read the reader asks of every case of its
-  format, octets as their string among them, and each function of octets is asked by the format's
-  `More` of the same case, and held to its answer, or its reason and its index in octets. The
-  bounds and the quotation have their forms of octets read by the reader itself. The octets of a
-  text's UTF-8 and their bounds are the host's, `len(s)`, as the hub's `docs/surface.md` says, and
-  the adapter asks them so. The line states every figure (`TestTheLineStatesEveryFigure`). The
-  figures are those a count of the case files makes (`TestTheFiguresAreCountedFromTheCases`), and a
-  run is held to them exactly (`TestTheFiguresOfTheAdapterAreHeld`). The suite is at its pin, and a
-  checkout at another commit or of none is a fault, never a skip; a git checkout is held by its
-  HEAD and its status (`TestACheckoutAtAnotherCommitOrNoneIsAFault`,
+  format, octets as their string among them, and each function of octets is the form of octets of
+  its read, named by the read's `Named` (`CodePoints` beside `CodePointsInString`), and held as the
+  read is, as the bounds and the quotation have their forms of octets read by the reader itself. The
+  octets of a text's UTF-8 and their bounds are the host's, `len(s)`, as the hub's `docs/surface.md`
+  says, and the adapter asks them so. The line states every figure (`TestTheLineStatesEveryFigure`).
+  The figures are those a count of the case files makes (`TestTheFiguresAreCountedFromTheCases`),
+  and a run is held to them exactly (`TestTheFiguresOfTheAdapterAreHeld`). The suite is at its pin,
+  and a checkout at another commit or of none is a fault, never a skip; a git checkout is held by
+  its HEAD and its status (`TestACheckoutAtAnotherCommitOrNoneIsAFault`,
   `TestAGitCheckoutIsHeldByItsCommitAndItsStatus`, `TestTheEnvironmentNamesACheckoutHeldToThePin`,
-  `TestTheScriptFetchesThePin`, `TestNoTestIsSkipped`). The shared `TestMain` refuses a `-run` or
-  a `-skip` that leaves out `TestTheSuitePasses`, and `-short`, so that one test is run beside it,
-  as `go test -run 'TestTheSuitePasses|TestName' ./hubsuite/`
+  `TestTheScriptFetchesThePin`, `TestNoTestIsSkipped`). The shared `TestMain` refuses a `-run` or a
+  `-skip` that leaves out `TestTheSuitePasses`, and `-short`, so that one test is run beside it, as
+  `go test -run 'TestTheSuitePasses|TestName' ./hubsuite/`
   (`TestASelectionThatLeavesOutTheSuiteIsRefused`). An allowed difference is judged both ways
   (`TestAnAllowedDifferenceIsJudgedBothWays`).
 - **The reader fails what is wrong.** Each plant of the hub's own tool, of an answer, of a layout
@@ -199,6 +199,10 @@ Each is easy to break silently; the test that holds it is named.
   `TestTheDigitBoundOfAWriteIsHeld`, `TestARunIsJudgedByMovingItAndByTheWordsOfOtherCases`,
   `TestARunOfTheTextAWriteWouldWriteIsListed`, `TestARunOfAnOctetsCaseIsMovedInTheOctets`,
   `TestAFormatOfNoHiddenPartsIsListed`, `TestAReadWhoseReceiverTakesNoCallerIsStated`,
+  `TestAFormIsNamedByItsFunction`, `TestAVariadicFunctionIsCalled`,
+  `TestARefusalOfOptionsAtAStepIsStated`, `TestAWritersReasonGivenAsASyntaxRefusalIsStated`,
+  `TestTheCaseOfAPlantThatNamesAFaultMayFail`, `TestACopyKeepsTheModeOfEachFile`,
+  `TestEachWritePlantOfTheHubFailsTheMadeUpReaderByItsHold`, `TestARowOfNoIndexIsNoPlantOfAnIndex`,
   `TestAnEntryUnderNoOptionIsHeldToTheStandardFormat`,
   `TestAnAccessorOfFieldsIsCountedAndASetAsideNamesATest`). Each check of the suite's files and of
   its README, and each statement of the adapter, planted wrong in the made-up hub, is found
