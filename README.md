@@ -119,8 +119,10 @@ itself, which holds three integers, and an index or a code point out of range re
 
 ## Conformance
 
-The hub's conformance suite is asked of the library case by case, by `TestHub`, at the commit that
-`scripts/fetch-references.sh` pins. The port declares that it lacks three capabilities, and the
+The hub's conformance suite is asked of the library case by case, by the reader of case format
+version 3 in `hubsuite/`, at the commit that `scripts/fetch-references.sh` pins. Its
+`adapter_test.go` states the library as the reader asks it; every other file of `hubsuite/` is the
+same in every Go port of the family. The port declares that it lacks three capabilities, and the
 hub's `docs/differences.md` says why:
 
 | Declaration | Cases it marks | Why |

@@ -7,8 +7,8 @@
 Each break is one edit of one file, made in a copy of the working tree that is made afresh, with
 the mtimes of the copy new, so that a build is never reused. The edit must apply exactly once, or
 the run stops: a break that changes nothing is no break. A break that no test catches is reported
-as such, and the run fails. The tests of the suite's reader are skipped, since they plant wrong
-answers of their own (TestAPlanted*); the fetched suite is copied with the tree.
+as such, and the run fails. Every package's tests run, the shared reader of the hub's suite in
+hubsuite/ among them; the fetched suite is copied with the tree.
 
 The edits are of text that is in the library now. They are the breaks that the tests were written
 against: Table 3-7's maximal subparts, the reason, the index and the subpart length, the UTF-16
@@ -219,7 +219,7 @@ def run(number: int, name: str, path: str, old: str, new: str, *more) -> tuple[b
                 raise SystemExit(f"break {number} ({name}): {before!r} appears {extra.count(before)} times")
             (copy / other).write_text(extra.replace(before, after))
         done = subprocess.run(
-            ["go", "test", "-count=1", "-timeout", "300s", "-skip", "Planted|Missing", "."],
+            ["go", "test", "-count=1", "-timeout", "300s", "./..."],
             cwd=copy, capture_output=True, text=True,
         )
         output = done.stdout + done.stderr

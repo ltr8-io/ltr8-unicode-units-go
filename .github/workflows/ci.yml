@@ -36,8 +36,8 @@ jobs:
           check-latest: true
           cache: false
 
-      # TestHub asks the library every case of the suite but those of a capability it declares
-      # lacking, and fails where it finds none.
+      # The shared reader in hubsuite/ asks the library every case of the suite but those of the
+      # capabilities it lacks, and fails where it finds none.
       - name: Fetch the hub's conformance suite
         run: ./scripts/fetch-references.sh
 
@@ -49,6 +49,12 @@ jobs:
 
       - name: Vet
         run: go vet ./...
+
+      # The shared reader in hubsuite/ runs the hub's own tool to plant faults in the suite, which
+      # needs a Python of 3.13 or later; the script of the table of escapes runs on it too.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
 
       # escaped.go is the hub's table of escapes, as the script writes it.
       - name: The table of escapes is the hub's

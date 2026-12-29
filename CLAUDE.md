@@ -133,13 +133,76 @@ ltr8.io/unicode-units@v1.0.0`.
 Each is easy to break silently; the test that holds it is named.
 
 - **Every case of the hub's suite runs and passes, but the 2,993 that the port declares it lacks**
-  (`lone_surrogates`, `utf16_steps`, `first_lone_surrogate`). A case that two declarations mark is
-  skipped once. The counts are asserted by family, by format, by capability and in all
-  (`TestHub`, `TestWhatIsSkippedIsWhatIsDeclared`), and the hub's README is held to the same counts.
-  A wrong answer of each kind is found, and a fault of the suite is a fault
-  (`TestAPlantedWrongAnswerFailsTheReader`, `TestAPlantedFaultOfACaseFailsTheReader`,
-  `TestAPlantedFaultOfTheSuiteFailsTheReader`), a suite not fetched fails
-  (`TestAMissingSuiteFails`), and the suite is the pinned commit (`TestTheSuiteIsAtItsPin`).
+  (`lone_surrogates`, `utf16_steps`, `first_lone_surrogate`); a case that two declarations mark is
+  skipped once (`TestTheSuitePasses`). The suite is asked by the reader of case format version 3 in
+  `hubsuite/`, of package `hubsuite_test`, of tests alone. Its `adapter_test.go` is the one file of
+  it that names this library: it states the library as the reader asks it, and the figures of the
+  run at the pin, each entry point's questions exactly. Every other file of `hubsuite/` is the same
+  in every Go port of the family, and names no library (`TestTheSharedFilesNameNoLibrary`). The
+  library has no format: each function of a string is a read the reader asks of every case of its
+  format, octets as their string among them, and each function of octets is asked by the format's
+  `More` of the same case, and held to its answer, or its reason and its index in octets. The
+  bounds and the quotation have their forms of octets read by the reader itself. The octets of a
+  text's UTF-8 and their bounds are the host's, `len(s)`, as the hub's `docs/surface.md` says, and
+  the adapter asks them so. The line states every figure (`TestTheLineStatesEveryFigure`). The
+  figures are those a count of the case files makes (`TestTheFiguresAreCountedFromTheCases`), and a
+  run is held to them exactly (`TestTheFiguresOfTheAdapterAreHeld`). The suite is at its pin, and a
+  checkout at another commit or of none is a fault, never a skip; a git checkout is held by its
+  HEAD and its status (`TestACheckoutAtAnotherCommitOrNoneIsAFault`,
+  `TestAGitCheckoutIsHeldByItsCommitAndItsStatus`, `TestTheEnvironmentNamesACheckoutHeldToThePin`,
+  `TestTheScriptFetchesThePin`, `TestNoTestIsSkipped`). The shared `TestMain` refuses a `-run` or
+  a `-skip` that leaves out `TestTheSuitePasses`, and `-short`, so that one test is run beside it,
+  as `go test -run 'TestTheSuitePasses|TestName' ./hubsuite/`
+  (`TestASelectionThatLeavesOutTheSuiteIsRefused`). An allowed difference is judged both ways
+  (`TestAnAllowedDifferenceIsJudgedBothWays`).
+- **The reader fails what is wrong.** Each plant of the hub's own tool, of an answer, of a layout
+  and of a write, fails it by the hold its note names (`TestEachPlantOfTheHubFailsByItsHold`), and
+  so does each table of the README it reads, planted (`TestEachTableOfTheReadmeIsHeldBothWays`).
+  Each entry point planted wrong, or left out, fails its case, and so does the library's refusal in
+  place of the reader's caller refusal (`TestEachEntryPlantedWrongFails`,
+  `TestEachEntryLeftOutFails`, `TestALibraryRefusalInPlaceOfACallersFails`). The reader's own tests
+  ask a made-up library of `hubsuite/madeup_test.go` through a made-up hub, and plant a fault of
+  each hold in it: an answer, a refusal held whole, nothing of the input in a refusal of a read or a
+  write, a caller's refusal handed what the shape names, a spelling out of bounds and its read back,
+  ranges and octets as Go has them, checks that agree, and a difference
+  (`TestTheMadeUpSuitePasses`, `TestEachFaultOfTheLibraryFailsByItsHold`,
+  `TestEveryPlantIsOfTheLibrary`, `TestAWritersReasonGivenAsALimitIsHeldByName`,
+  `TestTheEntriesOfTheMadeUpLibraryAreHeld`, `TestTheMadeUpFiguresAreCountedFromTheCases`,
+  `TestEachTableOfTheMadeUpReadmeIsHeldBothWays`, `TestTheListingIsHeldToTheReadmeBothWays`,
+  `TestAMadeUpCheckoutAtAnotherCommitIsAFault`, `TestAMadeUpDifferenceIsHeldBothWays`,
+  `TestEachExportIsAskedOrSetAside`, `TestWhatIsNotHeldIsListed`,
+  `TestARefusalOfAnotherPackageIsAFault`, `TestTheSurroundingsOfARangeAreHeld`,
+  `TestAQuestionTheShapeDoesNotAskIsAFault`, `TestEachArgumentTheShapeNamesIsHanded`,
+  `TestAWriteThatIsAFunctionIsNamedForIt`, `TestARefusalThatWrapsIsHeldToWhatTheAdapterStates`,
+  `TestACaseSkippedByTwoDeclarationsIsCountedOnce`,
+  `TestAnAnswerPlantedOnASkippedCaseIsPlantedAgain`, `TestTheFormsOfAReadAreHeld`,
+  `TestABoundHandedIsHeldThoughTheAdapterReadsItNot`, `TestTheFigureOfAnOptionIsHeld`,
+  `TestContinuesAreHeldToCharactersTheFormatReads`, `TestAWriteWithNoSpellingIsListed`,
+  `TestAFigureOfNoNameAskedIsAFault`, `TestOctetsAreCountedByMaximalSubparts`,
+  `TestThePartsHiddenAreHeldOfAReadThatIsAFunction`, `TestAStringOfBase16IsReadAsOctets`,
+  `TestAWriteThatIsAFunctionAnswersAText`, `TestTheProseOfTheLengthsIsHeldOfMaxLengthAlone`,
+  `TestTheCountedFiguresHoldEachName`, `TestEachPartOfARefusalAndAValueIsHeld`,
+  `TestALengthRowWithAnOptionHoldsTheCasesThatSetIt`,
+  `TestALimitOfTwoEndsHoldsATextToTheEndItBreaks`, `TestTwoMapsOfJSONAreTheSameOnlyByEveryKey`,
+  `TestALengthOfNeitherEndIsBrokenByAnyOtherCount`,
+  `TestThePartnerOfACaseIsOfItsFormatOptionsAndBound`, `TestTheRefusalACaseAsksIsOfItsKind`,
+  `TestTheSmallRulesOfAPortsRefusal`, `TestTheWordsOfARefusalAreHeldInEachForm`,
+  `TestATextIsAlteredOnlyPastTheIndex`, `TestACapabilityIsKnownByEachThatNamesIt`,
+  `TestTheFigureOfABoundIsOfItsOptionAndItsRow`,
+  `TestARefusalInsideAnotherIsOfTheLibraryToADepth`, `TestTheToolsNoteOfNoPlantIsNoPlant`,
+  `TestAWriteDeclinesOnlyForTheCauseStated`,
+  `TestAWriteThatIsAFunctionTakesTheFormatOnlyWhereItsFirstParameterDoes`,
+  `TestTheNotesAreOneLineOfEachKind`, `TestAConstraintInForceByARuleIsStated`,
+  `TestAMemberOfATypeOfSeveralFormatsIsStatedOnce`, `TestACaseAskedInNoRangeIsListed`,
+  `TestAnAnswerIsComparedByItsType`, `TestOneTypeMayBeTheRefusalOfSeveralKinds`,
+  `TestAFigureOfSeveralValuesIsHeldByEach`, `TestAFigureOfTheReadmeIsReadWithItsUnit`,
+  `TestTheDigitBoundOfAWriteIsHeld`, `TestARunIsJudgedByMovingItAndByTheWordsOfOtherCases`,
+  `TestARunOfTheTextAWriteWouldWriteIsListed`, `TestARunOfAnOctetsCaseIsMovedInTheOctets`,
+  `TestAFormatOfNoHiddenPartsIsListed`, `TestAReadWhoseReceiverTakesNoCallerIsStated`,
+  `TestAnEntryUnderNoOptionIsHeldToTheStandardFormat`,
+  `TestAnAccessorOfFieldsIsCountedAndASetAsideNamesATest`). Each check of the suite's files and of
+  its README, and each statement of the adapter, planted wrong in the made-up hub, is found
+  (`TestEachFaultOfTheMadeUpSuiteIsFound`, `TestEachStatementOfTheMadeUpAdapterIsHeld`).
 - **Ill-formed octets count one code point a maximal subpart, as Table 3-7 reads them**, over every
   sequence of one and two octets, of three led by 80 or more, and the edges of four, and in every
   window of a long text (`TestEverySequenceOfOneAndTwoOctetsIsReadAsTheTableReadsIt`,
